@@ -113,3 +113,9 @@
   </div>
 </div>
 {% endblock body %}
+
+{% block related_resources %}
+<!-- ko if: showRelatedResources -->
+{{ block.super }}
+<!-- /ko -->
+{% endblock related_resources %}

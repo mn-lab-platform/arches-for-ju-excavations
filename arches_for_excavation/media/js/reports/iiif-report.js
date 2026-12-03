@@ -30,6 +30,15 @@ export default ko.components.register('iiif-report', {
       try { return ko.unwrap(x); } catch (e) { return x; }
     }
 
+    self.showRelatedResources = ko.pureComputed(() => {
+      const tab = params.activeTab ? safeUnwrap(params.activeTab) : null;
+      const tabParams = tab && tab.component_params ? safeUnwrap(tab.component_params) : null;
+      const option = tabParams && tabParams.showRelatedResources !== undefined
+        ? tabParams.showRelatedResources
+        : params.showRelatedResources;
+      return safeUnwrap(option) !== false;
+    });
+
     function getOverrideResourceIdFromActiveTab() {
       const tab = params.activeTab ? safeUnwrap(params.activeTab) : null;
       if (!tab) return null;

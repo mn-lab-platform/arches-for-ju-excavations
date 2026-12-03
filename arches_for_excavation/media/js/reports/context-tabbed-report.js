@@ -3,7 +3,7 @@ import tabbedReportTemplate from 'templates/views/report-templates/tabbed.htm';
 import { setupTabbedReport } from '../viewmodels/mixins/tab-report-setup';
 import 'views/components/custom/cesium-viewer';
 import 'views/components/iiif/iiif-map-viewer';
-import 'viewmodels/map-report';
+import './context-map-report';
 import resourceService from '../services/resource-service';
 
 export default ko.components.register('context-tabbed-report', {
@@ -25,7 +25,7 @@ export default ko.components.register('context-tabbed-report', {
             ko.mapping.fromJS({
                 name: 'Info',
                 icon: 'fa-info-circle',
-                main_component: 'map-report',
+                main_component: 'context-map-report',
                 nodegroup_ids: [],
                 component_params: {}
             })
@@ -207,7 +207,8 @@ export default ko.components.register('context-tabbed-report', {
                     nodegroup_ids: [],
                     component_params: {
                         overrideResourceId: resourceId,
-                        readOnly: self.readOnly
+                        readOnly: self.readOnly,
+                        showRelatedResources: false
                     }
                 }));
             });
