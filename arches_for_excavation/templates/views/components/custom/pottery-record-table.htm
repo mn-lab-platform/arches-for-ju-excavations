@@ -32,7 +32,7 @@
             </tr>
         </tbody>
 
-        <tbody data-bind="visible: !hasRecords() && !loading()">
+        <tbody data-bind="visible: !hasRecords() && !loading() && !error()">
             <tr>
                 <td data-bind="attr: { colspan: columns().length || 1 }">
                     No pottery records linked yet.
