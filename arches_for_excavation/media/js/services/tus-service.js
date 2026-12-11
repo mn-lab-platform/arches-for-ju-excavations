@@ -7,7 +7,9 @@ const TUS_UPLOAD_TYPES = Object.freeze({
 });
 
 const getUploadUrl = () => {
-    return '/tus/files/';
+    return process.env.DJANGO_DEBUG
+        ? `${window.location.protocol}//${window.location.hostname}:1080/tus/files/`
+        : '/tus/files/';
 }
 
 const generateSecureToken = () => {
