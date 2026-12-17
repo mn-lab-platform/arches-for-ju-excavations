@@ -20,12 +20,12 @@ define([
 
       this.stepConfig = [
         {
-          title: 'Select Resource',
+          title: 'Select resources',
           name: 'resource-selection',
           required: true,
           informationboxdata: {
-            heading: 'Select Resource',
-            text: 'Choose an existing resource to attach a IIIF image to.'
+            heading: 'Select resources',
+            text: 'Choose the resources that this documentation describes.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -45,12 +45,12 @@ define([
         },
 
         {
-          title: 'Add IIIF Image',
+          title: 'Add images',
           name: 'iiif-image-selection',
           required: true,
           informationboxdata: {
-            heading: 'Select or upload IIIF image',
-            text: 'Upload/select an image and create a “digital resource: iiif” linked to the resource from step 1.'
+            heading: 'Add images',
+            text: 'Name the documentation and upload its images. The selected resources will be linked automatically.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -85,6 +85,7 @@ define([
 
       var WF = Workflow && Workflow.default ? Workflow.default : Workflow;
       WF.apply(this, [params]);
+      if (ko.isWriteableObservable(this.workflowName)) this.workflowName('Add IIIF documentation');
       finishOnSummary(this);
     },
     template: workflowTemplate

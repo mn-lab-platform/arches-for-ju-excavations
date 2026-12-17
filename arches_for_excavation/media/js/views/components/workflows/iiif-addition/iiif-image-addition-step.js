@@ -182,7 +182,7 @@ define([
           if (!file) return;
           if (!_isAllowedForCurrentMode(file)) {
             self.errorMessage(self.isPhotoMode()
-              ? 'Photo mode: only JPG/PNG are allowed.'
+              ? 'Photo mode: only JPG, PNG and TIFF files are allowed.'
               : 'GeoTIFF mode: only TIF/TIFF are allowed.');
             try { if (self.dropzone) self.dropzone.removeFile(file); } catch (_) {}
             return;

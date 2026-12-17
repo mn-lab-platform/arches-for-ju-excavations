@@ -1,0 +1,44 @@
+{% load i18n %}
+<style>
+  .iiif-workflow-shell { height: 100%; min-width: 0; color: #263445; }
+  .iiif-workflow-shell .tabbed-workflow-step-container { overflow-y: auto; overflow-x: hidden; }
+  .iiif-workflow-shell .workflow-step:not(.resource-selection-step) { width: 100%; max-width: 1040px; margin: 0 auto; padding: 8px 0 28px; }
+  .iiif-workflow-shell .workflow-step-title h2 { font-size: 19px; font-weight: 600; }
+  .iiif-workflow-shell .workflow-nav-tab { border-radius: 0; }
+  .iiif-workflow-shell .workflow-step > h3 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+  .iiif-workflow-shell .workflow-step > .text-muted { margin-bottom: 20px; color: #68798b; line-height: 1.6; }
+  .iiif-workflow-shell .iiif-form-section { padding: 20px; border: 1px solid #dce3eb; border-radius: 6px; background: #fff; margin: 0 0 20px; min-width: 0; }
+  .iiif-workflow-shell .iiif-form-section h4, .iiif-workflow-shell .iiif-form-section legend { font-size: 14px; font-weight: 600; color: #344b62; margin: 0 0 14px; border: 0; padding: 0; width: auto; }
+  .iiif-workflow-shell .form-control { border-color: #ccd6e1; border-radius: 4px; box-shadow: none; }
+  .iiif-workflow-shell .form-control:focus { border-color: #467fae; box-shadow: 0 0 0 2px #e6eff7; }
+  .iiif-workflow-shell label { font-weight: 500; }
+  .iiif-workflow-shell .help-block { color: #68798b; font-size: 12px; line-height: 1.5; }
+  .iiif-workflow-shell .iiif-inline-note { color: #61758a; font-size: 12px; margin: 0 0 18px; line-height: 1.6; }
+  .iiif-workflow-shell .iiif-mode-options { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+  .iiif-workflow-shell .iiif-mode-options label { display: flex; gap: 7px; align-items: center; margin: 0; }
+  .iiif-workflow-shell .iiif-mode-options input { margin: 0; }
+  .iiif-workflow-shell .iiif-upload-zone { padding: 30px 20px; border: 1px dashed #9db5ca; background: #f8fafc; border-radius: 5px; text-align: center; margin-top: 20px; }
+  .iiif-workflow-shell .iiif-upload-zone > i { display: block; font-size: 24px; color: #6b8ca9; margin-bottom: 12px; }
+  .iiif-workflow-shell .iiif-upload-zone p { margin: 0 0 12px; color: #61758a; }
+  .iiif-workflow-shell .iiif-file-table { width: 100%; margin: 0; }
+  .iiif-workflow-shell .iiif-file-table th { color: #68798b; font-size: 11px; font-weight: 600; border-bottom: 1px solid #e3e9ef; padding: 10px 12px; }
+  .iiif-workflow-shell .iiif-file-table td { vertical-align: middle; padding: 12px; border-top: 1px solid #edf1f5; }
+  .iiif-workflow-shell .iiif-file-table .iiif-file-name { max-width: 360px; overflow-wrap: anywhere; font-weight: 500; }
+  .iiif-workflow-shell .iiif-file-status { display: inline-block; font-size: 11px; padding: 3px 7px; border-radius: 4px; color: #52677d; background: #edf2f7; }
+  .iiif-workflow-shell .iiif-file-status.is-ready { color: #38644d; background: #eaf5ee; }
+  .iiif-workflow-shell .iiif-file-status.is-failed { color: #923d39; background: #fbecea; }
+  .iiif-workflow-shell .iiif-upload-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
+  .iiif-workflow-shell .iiif-upload-actions p { margin: 0; color: #61758a; font-size: 12px; }
+  .iiif-workflow-shell .iiif-feedback { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border: 1px solid #d5e2ef; border-radius: 5px; color: #416382; background: #f5f9fd; margin: 16px 0; line-height: 1.5; }
+  .iiif-workflow-shell .iiif-feedback--success { color: #38644d; border-color: #d3e6da; background: #f3faf5; }
+  .iiif-workflow-shell .iiif-feedback--error { color: #923d39; border-color: #edcdca; background: #fff8f7; }
+  .iiif-workflow-shell .iiif-feedback p { margin: 4px 0 0; }
+  .iiif-workflow-shell .iiif-feedback > i { margin-top: 3px; }
+  .iiif-workflow-shell details.iiif-form-section > summary { cursor: pointer; color: #52677d; font-size: 13px; font-weight: 500; }
+  .iiif-workflow-shell details.iiif-form-section[open] > summary { margin-bottom: 16px; }
+  .iiif-workflow-shell code { overflow-wrap: anywhere; white-space: normal; }
+  @media (max-width: 600px) { .iiif-workflow-shell .iiif-form-section { padding: 14px; } .iiif-workflow-shell .iiif-upload-actions { justify-content: flex-start; } }
+</style>
+<div class="iiif-workflow-shell">
+  {% include "views/components/plugins/workflow.htm" %}
+</div>

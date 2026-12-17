@@ -2,7 +2,7 @@ define([
   'knockout',
   'arches',
   'viewmodels/workflow',
-  'templates/views/components/plugins/iiif-addition-workflow.htm',
+  'templates/views/components/plugins/iiif-RTI-addition-workflow.htm',
   'views/components/workflows/universal/resource-selection-step',
   'views/components/workflows/iiif-RTI-addition/iiif-rti-upload-step',
   'views/components/workflows/iiif-RTI-addition/iiif-rti-adjustment-step',
@@ -21,12 +21,12 @@ define([
 
       this.stepConfig = [
         {
-          title: 'Select Resource',
+          title: 'Select resource',
           name: 'resource-selection',
           required: true,
           informationboxdata: {
-            heading: 'Select Resource',
-            text: 'Choose an existing resource to attach an RTI IIIF asset to.'
+            heading: 'Select resource',
+            text: 'Choose the resource documented by this RTI package.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -42,11 +42,11 @@ define([
           }]
         },
         {
-          title: 'Upload RTI Package',
+          title: 'Upload package',
           name: 'rti-upload',
           required: true,
           informationboxdata: {
-            heading: 'Upload RTI Package',
+            heading: 'Upload package',
             text: 'Upload a ZIP containing JPG planes and Relight info.json.'
           },
           layoutSections: [{
@@ -62,11 +62,11 @@ define([
           }]
         },
         {
-          title: 'Adjust RTI View',
+          title: 'Adjust view',
           name: 'rti-adjustment',
           required: true,
           informationboxdata: {
-            heading: 'Adjust RTI View',
+            heading: 'Adjust view',
             text: 'Set rotation and crop values before saving the RTI manifest.'
           },
           layoutSections: [{
@@ -104,6 +104,7 @@ define([
 
       var WF = Workflow && Workflow.default ? Workflow.default : Workflow;
       WF.apply(this, [params]);
+      if (ko.isWriteableObservable(this.workflowName)) this.workflowName('Add RTI documentation');
       finishOnSummary(this);
     },
     template: workflowTemplate

@@ -22,12 +22,12 @@ define([
 
       this.stepConfig = [
         {
-          title: 'Select Resource',
+          title: 'Select documentation',
           name: 'resource-selection',
           required: true,
           informationboxdata: {
-            heading: 'Select Resource',
-            text: 'Choose an existing resource to attach a IIIF image to.'
+            heading: 'Select documentation',
+            text: 'Choose the IIIF documentation you want to annotate.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -37,7 +37,7 @@ define([
               parameters: {
                 graphIds: ['401b3051-d1c4-465c-8dd0-1d5784adee98', 'f1b9e37a-c3ba-4c26-a797-7f16302c031c'],                
                 placeholderText: '— Select which ortomap to annotate —',
-                searchPlaceholder: 'Search resources...',
+                searchPlaceholder: 'Search IIIF documentation...',
                 enableSearch: true,
                 resultLimit: 50
               }
@@ -45,12 +45,12 @@ define([
           }]
         },
         {
-          title: 'Add annotation to IIIF',
+          title: 'Annotate image',
           name: 'iiif-image-selection',
           required: true,
           informationboxdata: {
-            heading: 'Select or upload IIIF image',
-            text: 'Upload/select an image and create a “digital resource: iiif” linked to the resource from step 1.'
+            heading: 'Annotate image',
+            text: 'Draw annotations, add descriptions and optionally link them to another resource.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -84,6 +84,7 @@ define([
       // Apply Workflow base
       var WF = Workflow && Workflow.default ? Workflow.default : Workflow;
       WF.apply(this, [params]);
+      if (ko.isWriteableObservable(this.workflowName)) this.workflowName('Annotate IIIF documentation');
       finishOnSummary(this);
     },
     template: workflowTemplate

@@ -192,7 +192,7 @@ export default ko.components.register('context-tabbed-report', {
 
                     self.iiifResources.push({
                         resourceId: resourceId,
-                        displayName: iiifResource.displayname || `IIIF ${resourceId.substring(0, 8)}...`
+                        displayName: iiifResource.displayName || iiifResource.displayname || `IIIF ${resourceId.substring(0, 8)}...`
                     });
                 }
             });

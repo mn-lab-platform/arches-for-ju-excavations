@@ -20,12 +20,12 @@ define([
 
       this.stepConfig = [
         {
-          title: 'Select existing IIIF resource',
+          title: 'Select documentation',
           name: 'resource-selection',
           required: true,
           informationboxdata: {
-            heading: 'Select existing IIIF resource',
-            text: 'Choose the existing IIIF digital resource that should receive additional GeoTIFF/photo items.'
+            heading: 'Select documentation',
+            text: 'Choose the documentation you want to add images to.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -33,7 +33,7 @@ define([
               uniqueInstanceName: 'resource-selection-instance',
               tilesManaged: 'none',
               parameters: {
-                placeholderText: '— Select existing IIIF resource —',
+                placeholderText: '— Select documentation —',
                 searchPlaceholder: 'Search IIIF resources...',
                 enableSearch: true,
                 resultLimit: 50,
@@ -43,12 +43,12 @@ define([
           }]
         },
         {
-          title: 'Append files to existing IIIF resource',
+          title: 'Add images',
           name: 'iiif-image-append',
           required: true,
           informationboxdata: {
-            heading: 'Append files to existing IIIF resource',
-            text: 'Upload additional GeoTIFF/photo files and append new canvases to the existing manifest.'
+            heading: 'Add images',
+            text: 'Upload additional images. Existing images and annotations will be kept.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -83,6 +83,7 @@ define([
 
       var WF = Workflow && Workflow.default ? Workflow.default : Workflow;
       WF.apply(this, [params]);
+      if (ko.isWriteableObservable(this.workflowName)) this.workflowName('Add images to IIIF documentation');
       finishOnSummary(this);
     },
     template: workflowTemplate

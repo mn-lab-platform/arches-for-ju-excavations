@@ -1,5 +1,6 @@
-<div class="workflow-step-container">
-  <h4>IIIF Annotator</h4>
+<div class="workflow-step workflow-step-container">
+  <h3>Annotate documentation</h3>
+  <p class="text-muted">Draw annotations on the image, add descriptions and save them when ready.</p>
 
   <!-- global status -->
   <div data-bind="visible: loading" class="alert alert-info" style="margin-bottom: 10px;">
@@ -69,7 +70,7 @@
   <div id="iiif-annotator-finalize-modal" class="wf-modal" data-bind="visible: showFinalizeModal">
     <div class="wf-modal-card wf-modal-card--wide" data-bind="click: function(_, e){ e.stopPropagation(); }">
       <div class="wf-modal-header">
-        <h4>Finalize output</h4>
+        <h4>Save annotations</h4>
       </div>
 
       <div class="wf-modal-body">
@@ -84,8 +85,7 @@
         <!-- quick summary -->
         <div class="alert alert-info" style="margin-top: 12px;">
           <div>
-            <strong>Host resource:</strong>
-            <code data-bind="text: hostResourceId"></code>
+            Annotations will be saved to the selected IIIF documentation.
           </div>
           <div style="margin-top: 6px;">
             <strong>New annotations to save:</strong>
@@ -118,7 +118,7 @@
           <hr/>
 
           <div class="panel panel-default">
-            <div class="panel-heading">Link / create target resource</div>
+            <div class="panel-heading">Link to a resource</div>
             <div class="panel-body">
 
               <div class="form-group">
@@ -163,7 +163,7 @@
 
               <!-- ko if: riValue() -->
               <div class="alert alert-success" style="margin-top:12px;">
-                <strong>Selected/Created resource ID:</strong>
+                <strong>Linked resource ID:</strong>
                 <code data-bind="text: riValue"></code>
               </div>
               <!-- /ko -->
@@ -251,14 +251,14 @@
 </div>
 
 <style>
-  .wf-modal-backdrop {
+  .workflow-step-container .wf-modal-backdrop {
     position: fixed;
     inset: 0;
     background: rgba(0,0,0,0.5);
     z-index: 9000;
   }
 
-  .wf-modal {
+  .workflow-step-container .wf-modal {
     position: fixed;
     inset: 0;
     display: flex;
@@ -268,7 +268,7 @@
     padding: 24px;
   }
 
-  .wf-modal-card {
+  .workflow-step-container .wf-modal-card {
     background: white;
     width: 560px;
     max-width: 100%;
@@ -279,7 +279,7 @@
     box-shadow: 0 8px 24px rgba(0,0,0,0.18);
   }
 
-  .wf-modal-card--wide {
+  .workflow-step-container .wf-modal-card--wide {
     width: 900px;
   }
 
@@ -288,19 +288,19 @@
     z-index: 9100;
   }
 
-  .wf-modal-header {
+  .workflow-step-container .wf-modal-header {
     margin-bottom: 16px;
   }
 
-  .wf-modal-header h4 {
+  .workflow-step-container .wf-modal-header h4 {
     margin: 0;
   }
 
-  .wf-modal-body {
+  .workflow-step-container .wf-modal-body {
     margin-bottom: 16px;
   }
 
-  .wf-modal-footer {
+  .workflow-step-container .wf-modal-footer {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
@@ -308,7 +308,7 @@
     border-top: 1px solid #eee;
   }
 
-  .anno-pending-item {
+  .workflow-step-container .anno-pending-item {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -317,40 +317,40 @@
     border-bottom: 1px solid #f1f1f1;
   }
 
-  .anno-pending-item:last-child {
+  .workflow-step-container .anno-pending-item:last-child {
     border-bottom: 0;
   }
 
-  .anno-pending-item--compact {
+  .workflow-step-container .anno-pending-item--compact {
     padding: 8px 0;
   }
 
-  .anno-pending-main {
+  .workflow-step-container .anno-pending-main {
     flex: 1 1 auto;
     min-width: 0;
   }
 
-  .anno-pending-title {
+  .workflow-step-container .anno-pending-title {
     margin-bottom: 4px;
     word-break: break-word;
   }
 
-  .anno-pending-desc {
+  .workflow-step-container .anno-pending-desc {
     margin-bottom: 4px;
     white-space: pre-wrap;
     word-break: break-word;
   }
 
-  .anno-pending-meta code {
+  .workflow-step-container .anno-pending-meta code {
     font-size: 12px;
   }
 
-  .anno-pending-side {
+  .workflow-step-container .anno-pending-side {
     flex: 0 0 auto;
     padding-top: 2px;
   }
 
-  .anno-color-preview {
+  .workflow-step-container .anno-color-preview {
     display: inline-block;
     width: 18px;
     height: 18px;
@@ -358,7 +358,7 @@
     border: 1px solid rgba(0,0,0,0.2);
   }
 
-  .resource-creator-panel {
+  .workflow-step-container .resource-creator-panel {
     position: relative;
     min-height: 400px;
     background: #fff;
@@ -367,7 +367,7 @@
     margin-top: 15px;
   }
 
-  .resource-creator-panel .install-buttons {
+  .workflow-step-container .resource-creator-panel .install-buttons {
     position: static !important;
     display: flex !important;
     justify-content: flex-end;
@@ -378,12 +378,12 @@
     border-top: 1px solid #eee;
   }
 
-  .resource-creator-panel .card-component {
+  .workflow-step-container .resource-creator-panel .card-component {
     height: auto !important;
     min-height: unset !important;
   }
 
-  .iiif-map-wrap {
+  .workflow-step-container .iiif-map-wrap {
     position: relative;
     height: 780px;
     border: 1px solid #ddd;
@@ -392,7 +392,7 @@
     margin-bottom: 12px;
   }
 
-  .anno-save-fab {
+  .workflow-step-container .anno-save-fab {
     position: absolute;
     top: 12px;
     right: 12px;
@@ -400,13 +400,13 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   }
 
-  .anno-save-fab .badge {
+  .workflow-step-container .anno-save-fab .badge {
     margin-left: 8px;
   }
 
   /* Remove (unused after moving to the panel) */
   /*
-  .anno-reset-fab {
+  .workflow-step-container .anno-reset-fab {
     position: absolute;
     top: 56px;
     right: 12px;

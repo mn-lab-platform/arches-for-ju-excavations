@@ -11,7 +11,7 @@ import 'views/components/iiif/iiif-photo-viewer'; // NEW
 import 'views/components/iiif/iiif-RTI-viewer';
 
 const DIGITAL_RES_URL_NODE_IDS = ['e0216dc7-89ba-4a27-9126-bf7e06d859a8', 'df47642e-dfc0-442f-a5cf-8c1247e9c5bb'];
-const LOG = '[iiif-report]';
+const DIGITAL_RES_LABEL_NODE_IDS = ['78422c09-4994-4eff-b764-60f21f3290cd', 'b9a36003-ef1c-4150-83dc-4d979e874065'];
 
 export default ko.components.register('iiif-report', {
   viewModel: function(params) {
@@ -101,8 +101,7 @@ export default ko.components.register('iiif-report', {
 
       if (/^https?:\/\//i.test(s)) return s;
 
-      const root = baseRoot().replace(/\/$/, '');
-      return s.charAt(0) === '/' ? root + s : root + '/' + s;
+      return s.charAt(0) === '/' ? s : baseRoot() + s;
     }
 
     function geotiffManifestUrlForResource(resourceId) {
@@ -123,13 +122,42 @@ export default ko.components.register('iiif-report', {
     self.rtiMetadataUrl = ko.observable('');
     self.rtiPlanes = ko.observableArray([]);
     self.rtiRotation = ko.observable(0);
+    self.resourceTitle = ko.observable('');
+    self.copyStatus = ko.observable('');
+    let loadVersion = 0;
+    let disposed = false;
+    let copyTimer;
+
+    self.documentationTitle = ko.pureComputed(() =>
+      self.resourceTitle() || _langFirst(self.manifest()?.label) || 'IIIF documentation'
+    );
+    self.documentationType = ko.pureComputed(() =>
+      self.isRtiManifest() ? 'RTI' : self.isPhotoManifest() ? 'Photographs' : 'Raster imagery'
+    );
+    self.imageCount = ko.pureComputed(() => {
+      const m = self.manifest();
+      return Array.isArray(m?.items) ? m.items.length : (m?.sequences?.[0]?.canvases?.length || 0);
+    });
+    self.copyManifestLink = async function() {
+      if (!self.manifestUrl()) return;
+      try {
+        const url = new URL(self.manifestUrl(), window.location.origin).href;
+        await navigator.clipboard.writeText(url);
+        if (disposed) return;
+        self.copyStatus('Link copied');
+      } catch (_) {
+        if (disposed) return;
+        self.copyStatus('Could not copy. Open the manifest to copy its address.');
+      }
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => self.copyStatus(''), 4000);
+    };
 
     function _langFirst(v) {
       if (!v) return null;
       if (typeof v === 'string') return v;
-      if (v.en && Array.isArray(v.en) && v.en[0]) return v.en[0];
-      if (v.none && Array.isArray(v.none) && v.none[0]) return v.none[0];
-      return null;
+      const value = v[arches.activeLanguage] || v.none || v.en || Object.values(v)[0];
+      return Array.isArray(value) ? value[0] : null;
     }
 
     function detectPhotoManifest(manifest) {
@@ -168,13 +196,6 @@ export default ko.components.register('iiif-report', {
       self.rtiPlanes(Array.isArray(rti && rti.planes) ? rti.planes : []);
       self.rtiRotation(Number(settings && settings.rotation || 0));
 
-      console.log(LOG, 'applyRtiState', {
-        isRtiManifest: self.isRtiManifest(),
-        metadataUrl: self.rtiMetadataUrl(),
-        planeCount: self.rtiPlanes().length,
-        settings: settings,
-        rotation: self.rtiRotation()
-      });
     }
 
     function collectV3AnnotationsFromManifest(manifest) {
@@ -182,7 +203,8 @@ export default ko.components.register('iiif-report', {
       try {
         var canvases = (manifest && Array.isArray(manifest.items)) ? manifest.items : [];
         canvases.forEach(function(canvas) {
-          var canvasId = canvas && canvas.id ? canvas.id : null;
+          if (!canvas || typeof canvas !== 'object') return;
+          var canvasId = canvas.id || null;
           var pages = Array.isArray(canvas.annotations) ? canvas.annotations : [];
           pages.forEach(function(page) {
             if (page && Array.isArray(page.items)) {
@@ -198,85 +220,96 @@ export default ko.components.register('iiif-report', {
       return out;
     }
 
-    function loadManifestFromUrl(url) {
-      self.status('Loading manifest…');
-      self.error('');
+    function applyManifest(manifest, url) {
+      // Set the type before publishing the manifest to component bindings.
+      self.isPhotoManifest(detectPhotoManifest(manifest));
+      applyRtiState(manifest);
+      self.existingAnnotations(collectV3AnnotationsFromManifest(manifest));
       self.manifestUrl(url);
-
-      return $.getJSON(url)
-        .then(m => {
-          console.log(LOG, 'manifest loaded', {
-            url: url,
-            id: m && m.id,
-            label: m && m.label,
-            hasRti: !!(m && m.rti),
-            rtiSettings: m && m.rti && m.rti.settings
-          });
-
-          self.manifest(m);
-          self.existingAnnotations(collectV3AnnotationsFromManifest(m));
-          self.isPhotoManifest(detectPhotoManifest(m)); // NEW
-          applyRtiState(m);
-          self.status('');
-          return m;
-        })
-        .catch(err => {
-          self.manifest(null);
-          self.isPhotoManifest(false); // NEW
-          self.isRtiManifest(false);
-          self.rtiMetadataUrl('');
-          self.rtiPlanes([]);
-          self.rtiRotation(0);
-          self.status('');
-          self.error('Manifest load failed: ' + (err?.message || String(err)));
-          throw err;
-        });
+      self.manifest(manifest);
     }
 
-    function manifestUrlFromTiles(resourceId) {
+    function manifestUrlFromTiles(resourceId, version) {
       const tilesUrl = baseRoot() + 'resource/' + encodeURIComponent(resourceId) + '/tiles';
-      return $.ajax({ url: tilesUrl, method: 'GET', xhrFields: { withCredentials: true } })
+      return Promise.resolve($.ajax({ url: tilesUrl, method: 'GET', xhrFields: { withCredentials: true } }))
         .then(resp => {
+          if (disposed || version !== loadVersion) return null;
+          const title = getNodeRawFromTiles(DIGITAL_RES_LABEL_NODE_IDS, resp);
+          self.resourceTitle(normalizeLangString(title) || '');
           const raw = getNodeRawFromTiles(DIGITAL_RES_URL_NODE_IDS, resp);
-          const val = normalizeLangString(raw) || raw;
-          const url = (typeof val === 'string') ? val : null;
-          if (url && looksLikeManifestUrl(url)) return url;
-          return null;
+          const url = normalizeLangString(raw) || raw;
+          return typeof url === 'string' && looksLikeManifestUrl(url) ? url : null;
         });
     }
 
-    function bootstrap() {
-      const ridFromTab = getOverrideResourceIdFromActiveTab();
-      const ridFallback = self.report && self.report.get ? self.report.get('resourceid') : null;
-      const rid = ridFromTab || ridFallback;
-
+    async function bootstrap() {
+      const version = ++loadVersion;
+      const rid = getOverrideResourceIdFromActiveTab()
+        || safeUnwrap(params.overrideResourceId)
+        || (self.report && self.report.get ? self.report.get('resourceid') : null);
+      self.manifest(null);
+      self.manifestUrl(null);
+      self.copyStatus('');
+      self.resourceTitle('');
+      self.error('');
+      self.status('Loading documentation…');
       if (!rid) {
         self.status('');
-        self.error('No resource id available for IIIF report.');
+        self.error('No documentation resource was selected.');
         return;
       }
 
-      manifestUrlFromTiles(rid)
-        .then(tileManifestUrl => {
-          const tileUrl = normalizeManifestUrl(tileManifestUrl);
-
-          if (tileUrl && looksLikeManifestUrl(tileUrl)) {
-            return loadManifestFromUrl(tileUrl);
+      try {
+        let tileUrl;
+        try {
+          tileUrl = await manifestUrlFromTiles(rid, version);
+        } catch (error) {
+          if (error?.status === 401 || error?.status === 403) throw error;
+        }
+        if (disposed || version !== loadVersion) return;
+        const candidates = [...new Set([
+          normalizeManifestUrl(tileUrl),
+          geotiffManifestUrlForResource(rid),
+          defaultManifestUrlForResource(rid)
+        ].filter(Boolean))];
+        self.manifestUrl(candidates[0] || null);
+        let lastError;
+        for (const url of candidates) {
+          if (disposed || version !== loadVersion) return;
+          try {
+            const manifest = await Promise.resolve($.getJSON(url));
+            if (disposed || version !== loadVersion) return;
+            if (!manifest || manifest.type === 'Error' ||
+                (!Array.isArray(manifest.items) && !Array.isArray(manifest.sequences))) {
+              throw new Error('The response is not an IIIF manifest.');
+            }
+            applyManifest(manifest, url);
+            self.status('');
+            return;
+          } catch (error) {
+            lastError = error;
+            if (error?.status === 401 || error?.status === 403) throw error;
           }
-
-          return loadManifestFromUrl(geotiffManifestUrlForResource(rid))
-            .catch(() => loadManifestFromUrl(defaultManifestUrlForResource(rid)));
-        })
-        .catch(() => {
-          return loadManifestFromUrl(geotiffManifestUrlForResource(rid))
-            .catch(() => loadManifestFromUrl(defaultManifestUrlForResource(rid)));
-        });
+        }
+        throw lastError || new Error('Manifest not found.');
+      } catch (error) {
+        if (disposed || version !== loadVersion) return;
+        self.status('');
+        self.error(error?.status === 401 || error?.status === 403
+          ? 'You do not have permission to open this documentation.'
+          : 'The documentation could not be loaded. Try again or check the manifest link.');
+      }
     }
 
+    self.retryLoad = bootstrap;
+    self.dispose = function() {
+      disposed = true;
+      loadVersion++;
+      clearTimeout(copyTimer);
+      [self.documentationTitle, self.documentationType, self.imageCount,
+        self.showRelatedResources].forEach(value => value.dispose());
+    };
     bootstrap();
-
-    // debug (opcjonalnie)
-    // console.log(LOG, 'iiif-report registered:', ko.components.isRegistered('iiif-report'));
   },
 
   template: iiifReportTemplate
