@@ -16,6 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .permissions import require_iiif_create, require_iiif_edit
 import rasterio
 from rasterio.shutil import copy as rasterio_copy
 from rasterio.windows import Window
@@ -350,7 +351,12 @@ class RTIUploadView(APIView):
         if not uploaded_zip.name.lower().endswith(".zip"):
             return Response({"error": "Only ZIP files are supported"}, status=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
 
-        resource_id = request.data.get("resource_id") or str(uuid.uuid4())
+        resource_id = request.data.get("resource_id")
+        if resource_id:
+            require_iiif_edit(request.user, resource_id)
+        else:
+            require_iiif_create(request.user)
+            resource_id = str(uuid.uuid4())
         resource_name = get_valid_filename(request.data.get("resource_name") or "RTI") or "RTI"
         job_id = str(uuid.uuid4())
 
@@ -462,6 +468,7 @@ class RTIManifestSettingsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, resource_id: str):
+        require_iiif_edit(request.user, resource_id)
         try:
             path = _find_manifest_path(str(resource_id))
         except FileNotFoundError:
@@ -511,6 +518,7 @@ class RTIManifestCropView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, resource_id: str):
+        require_iiif_edit(request.user, resource_id)
         try:
             path = _find_manifest_path(str(resource_id))
         except FileNotFoundError:
@@ -624,6 +632,7 @@ class RTIManifestCropRevertView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, resource_id: str):
+        require_iiif_edit(request.user, resource_id)
         try:
             path = _find_manifest_path(str(resource_id))
         except FileNotFoundError:

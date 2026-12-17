@@ -7,6 +7,7 @@ from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import APIException, PermissionDenied
 from rest_framework import status
 from django.http import JsonResponse, Http404
 from django.utils.text import get_valid_filename
@@ -17,6 +18,7 @@ from .services.iiif_image_service import public_service_url_from_any, rewrite_ma
 from arches.app.models.models import TileModel
 from arches.app.models.resource import Resource
 from arches_for_excavation.utils.resource_model_compat import node_id
+from .permissions import require_iiif_edit
 
 def _manifest_dir(resource_name: str, resource_id: str) -> Path:
     # Store inside: {resource_name}_{resource_id}/manifest/
@@ -74,6 +76,7 @@ class BuildGeoTiffManifestView(APIView):
         if not rid or not isinstance(items, list) or not items:
             return Response({"error": "resource_id and non-empty items are required"}, status=400)
 
+        require_iiif_edit(request.user, rid)
         manifest_id = _public_manifest_url(rid)
 
         canvases = []
@@ -321,25 +324,27 @@ def _delete_annotation_v3(manifest: dict, canvas_id: str, annotation_id: str) ->
 
     return {"action": "deleted" if deleted else "not_found", "annotation_id": annotation_id}
 
-def _delete_annotation_resource(annotation_resource_id: str) -> dict:
+def _delete_annotation_resource(annotation_resource_id: str, user) -> dict:
     if not annotation_resource_id:
         return {"resource_action": "skipped"}
 
     try:
-        from arches.app.models.models import ResourceInstance
-        deleted_count, _ = ResourceInstance.objects.filter(
+        resource = Resource.objects.get(
             resourceinstanceid=annotation_resource_id
-        ).delete()
+        )
+    except Resource.DoesNotExist:
         return {
-            "resource_action": "deleted" if deleted_count else "not_found",
+            "resource_action": "not_found",
             "annotation_resource_id": annotation_resource_id
         }
-    except Exception as e:
-        return {
-            "resource_action": "error",
-            "annotation_resource_id": annotation_resource_id,
-            "resource_error": str(e)
-        }
+
+    if not resource.delete(user=user):
+        raise PermissionDenied("Arches did not allow this resource to be deleted.")
+
+    return {
+        "resource_action": "deleted",
+        "annotation_resource_id": annotation_resource_id
+    }
 
 class ManifestEditView(APIView):
     """
@@ -371,6 +376,7 @@ class ManifestEditView(APIView):
         return Response(current, status=status.HTTP_200_OK)
 
     def post(self, request, resource_id: str):
+        require_iiif_edit(request.user, resource_id)
         manifest = request.data.get("manifest")
         resource_name = request.data.get("resource_name")
         mode = (request.data.get("mode") or "replace").strip().lower()
@@ -519,21 +525,9 @@ class ManifestEditView(APIView):
                 resource_result = {}
 
                 if mode == "delete_annotation_everywhere" and annotation_resource_id:
-                    try:
-                        from arches.app.models.models import ResourceInstance
-                        deleted_count, _ = ResourceInstance.objects.filter(
-                            resourceinstanceid=annotation_resource_id
-                        ).delete()
-                        resource_result = {
-                            "resource_action": "deleted" if deleted_count else "not_found",
-                            "annotation_resource_id": annotation_resource_id
-                        }
-                    except Exception as e:
-                        resource_result = {
-                            "resource_action": "error",
-                            "annotation_resource_id": annotation_resource_id,
-                            "resource_error": str(e)
-                        }
+                    resource_result = _delete_annotation_resource(
+                        annotation_resource_id, request.user
+                    )
 
                 _atomic_write_json(path, current)
 
@@ -547,6 +541,8 @@ class ManifestEditView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        except APIException:
+            raise
         except ValueError as ve:
             return Response({"error": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:

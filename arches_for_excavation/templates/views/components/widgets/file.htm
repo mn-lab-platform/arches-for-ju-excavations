@@ -1,0 +1,46 @@
+{% extends "views/components/widgets/file.htm" %}
+
+{% block report %}
+<!-- Only the IIIF Used file nodes use this download/preview layout. -->
+<!-- ko if: node && ['b1947f78-f339-4e32-b24d-11f78a2b52bd', '9469c29f-85c2-4fce-bdb8-cd5d101d49d9'].indexOf(String(node.nodeid)) !== -1 -->
+  <!-- ko if: uploadedFiles().length === 0 -->
+  <dt data-bind="text: label"></dt>
+  <dd data-bind="class: nodeCssClasses"><span data-bind="text: $root.translations.none"></span></dd>
+  <!-- /ko -->
+
+  <!-- ko foreach: uploadedFiles() -->
+  <dt class="first" data-bind="text: $parent.label, class: $parent.nodeCssClasses"></dt>
+  <dd class="first" data-bind="class: $parent.nodeCssClasses">
+    <!-- ko if: url -->
+    <a data-bind="attr: {href: $parent.getFileUrl(url)}" target="_blank" rel="noopener">
+      <i class="ion ion-forward"></i>
+      <span data-bind="text: name"></span>
+      <!-- TIFFs and other non-browser formats remain downloads, never img requests. -->
+      <!-- ko if: !/\.tiff?(?:[?#]|$)/i.test(ko.unwrap(name) || '') && !/\.tiff?(?:[?#]|$)/i.test(ko.unwrap(url) || '') && /^image\/(jpeg|png|gif|webp|svg\+xml|avif|bmp)$/i.test(ko.unwrap(type) || '') -->
+      <img class="img-responsive" loading="lazy" data-bind="attr: {
+        src: $parent.getFileUrl(url) + '?thumbnail=true',
+        alt: (altText[$parent.activeLanguage] && ko.unwrap(altText[$parent.activeLanguage].value)) || name
+      }">
+      <!-- /ko -->
+    </a>
+    <!-- /ko -->
+    <!-- ko ifnot: url --><span data-bind="text: name"></span><!-- /ko -->
+  </dd>
+  <!-- ko if: title[$parent.activeLanguage] && ko.unwrap(title[$parent.activeLanguage].value) -->
+  <dt data-bind="text: $root.translations.title"></dt>
+  <dd data-bind="text: title[$parent.activeLanguage].value"></dd>
+  <!-- /ko -->
+  <!-- ko if: attribution[$parent.activeLanguage] && ko.unwrap(attribution[$parent.activeLanguage].value) -->
+  <dt data-bind="text: $root.translations.attribution"></dt>
+  <dd data-bind="text: attribution[$parent.activeLanguage].value"></dd>
+  <!-- /ko -->
+  <!-- ko if: description[$parent.activeLanguage] && ko.unwrap(description[$parent.activeLanguage].value) -->
+  <dt data-bind="text: $root.translations.description"></dt>
+  <dd data-bind="text: description[$parent.activeLanguage].value"></dd>
+  <!-- /ko -->
+  <!-- /ko -->
+<!-- /ko -->
+<!-- ko ifnot: node && ['b1947f78-f339-4e32-b24d-11f78a2b52bd', '9469c29f-85c2-4fce-bdb8-cd5d101d49d9'].indexOf(String(node.nodeid)) !== -1 -->
+{{ block.super }}
+<!-- /ko -->
+{% endblock report %}
