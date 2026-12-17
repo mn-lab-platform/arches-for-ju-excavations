@@ -266,6 +266,10 @@ define(['arches'], function(arches) {
             body: body
         };
 
+        ['sourceScale', 'localGeometry', 'importSource'].forEach(function(key) {
+            if (annotation && annotation[key] !== undefined && annotation[key] !== null) out[key] = annotation[key];
+        });
+
         if (annotationResourceId) {
             out.annotationResourceId = annotationResourceId;
             out.annotation_resource_id = annotationResourceId;

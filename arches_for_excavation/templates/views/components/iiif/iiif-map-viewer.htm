@@ -14,7 +14,40 @@
         data-bind="style: { display: renderMode() === 'image' ? 'block' : 'none' }">
       </div>
 
-      <div class="iiif-tools-panel toolsContainer">
+      <section class="iiif-import-panel" role="dialog" aria-label="Import annotation" data-bind="visible: annotationImport.open, with: annotationImport, event: { keydown: function(_, event) { if (event.key === 'Escape') annotationImport.close(); return true; } }">
+        <div class="iiif-panel-head">
+          <h3 class="iiif-panel-title">Import annotation</h3>
+          <button type="button" class="iiif-btn iiif-btn--compact" aria-label="Close import" data-bind="click: close">Close</button>
+        </div>
+        <div class="iiif-btn-row" role="group" aria-label="Import source">
+          <button type="button" class="iiif-btn" data-bind="click: function(){ mode('text'); }, css: {'iiif-btn--active': mode() === 'text'}">Paste coordinates</button>
+          <button type="button" class="iiif-btn" data-bind="click: function(){ mode('resource'); }, css: {'iiif-btn--active': mode() === 'resource'}">From resource</button>
+        </div>
+        <div data-bind="visible: mode() === 'text'">
+          <label>Coordinates (X Y)<textarea class="form-control" rows="6" placeholder="1198.90 1602.92&#10;1199.50 1602.92&#10;1199.50 1603.50" data-bind="textInput: text"></textarea></label>
+          <p class="iiif-import-hint">One pair per line, GeoJSON Polygon or WKT POLYGON. Use a dot for decimals.</p>
+        </div>
+        <div data-bind="visible: mode() === 'resource'">
+          <label>Resource<input type="search" class="form-control" placeholder="Search by name…" data-bind="textInput: query"></label>
+          <label>Matching resources<select class="form-control" data-bind="options: resources, optionsText: 'name', value: resource, optionsCaption: 'Choose a resource'"></select></label>
+          <label data-bind="visible: options().length">Annotation, geometry or coordinate text<select class="form-control" data-bind="options: options, optionsText: 'name', value: option, optionsCaption: 'Choose geometry'"></select></label>
+          <p class="iiif-import-hint">Saved spatial annotations, polygon geometries and coordinate text are offered. Pixel-only annotations cannot be transferred between images.</p>
+        </div>
+        <div data-bind="visible: mode() === 'text' || (option() && !option().crs)">
+          <label>Source coordinates<select class="form-control" data-bind="value: crsMode"><option value="image">Same coordinate system as this image</option><option value="custom">Another coordinate system</option></select></label>
+          <label data-bind="visible: crsMode() === 'custom'">CRS<input class="form-control" placeholder="EPSG:4326, PROJ definition or CRS resource UUID" data-bind="textInput: crs"></label>
+        </div>
+        <p class="iiif-import-hint" data-bind="visible: option() && option().crs, text: option() ? option().crs : ''"></p>
+        <p class="iiif-import-error" role="alert" data-bind="visible: error, text: error"></p>
+        <p role="status" data-bind="visible: busy">Loading…</p>
+        <p role="status" data-bind="visible: previewCount">Preview: <span data-bind="text: previewCount"></span> vertices. Confirm to add a copy.</p>
+        <div class="iiif-btn-row">
+          <button type="button" class="iiif-btn" data-bind="click: preview, disable: busy">Preview</button>
+          <button type="button" class="iiif-btn iiif-btn--success" data-bind="click: confirm, enable: previewCount() > 0 && !busy()">Add annotation</button>
+        </div>
+      </section>
+
+      <div class="iiif-tools-panel toolsContainer" data-bind="visible: !annotationImport.open()">
         <!-- ko if: annotationEnabled -->
         <section class="iiif-panel iiif-panel--annotation" data-bind="visible: showAnnotationDialog">
           <div class="iiif-panel-head iiif-panel-head--compact">
@@ -48,6 +81,8 @@
               <input class="iiif-color-input" type="color" data-bind="value: annotationColor, enable: true" />
             </label>
 
+            <button type="button" class="iiif-btn" data-bind="visible: canImportAnnotations, click: annotationImport.show">Import</button>
+
             <!-- NOWE: potwierdzenie zapisu w panelu adnotacji -->
             <button class="iiif-btn iiif-btn--accent"
                     data-bind="click: confirmPendingAnnotations, visible: pendingAnnotationsCount() > 0">
@@ -76,7 +111,7 @@
         <section class="iiif-panel iiif-panel--main">
 
           <!-- ko if: renderMode() === 'map' -->
-          <div class="iiif-section">
+          <div class="iiif-section" data-bind="visible: layers().length">
             <!-- ko if: layers().length -->
             <div class="iiif-section-title">Layers</div>
             <div class="iiif-layer-list" data-bind="foreach: layers">
@@ -95,9 +130,6 @@
             </div>
             <!-- /ko -->
 
-            <!-- ko ifnot: layers().length -->
-            <div class="iiif-note">No georeferenced layers are currently available.</div>
-            <!-- /ko -->
           </div>
 
           <div class="iiif-section">
@@ -119,18 +151,18 @@
               </button>
             </div>
 
-            <div class="iiif-readout-grid">
+            <div class="iiif-readout-grid" data-bind="visible: measureDistance() || measureCoords() || elevationLoading() || elevationValue() || elevationError()">
               <!-- ko if: measureDistance -->
               <div class="iiif-readout">
                 <span class="iiif-readout-label">Distance</span>
-                <div class="iiif-readout-value"><strong data-bind="text: measureDistance"></strong></div>
+                <div class="iiif-readout-value"><strong data-bind="text: formatReadout(measureDistance())"></strong></div>
               </div>
               <!-- /ko -->
 
               <!-- ko if: measureCoords -->
               <div class="iiif-readout">
                 <span class="iiif-readout-label">Coordinates</span>
-                <div class="iiif-readout-value"><strong data-bind="text: measureCoords"></strong></div>
+                <div class="iiif-readout-value"><strong data-bind="text: formatCoordinates(measureCoords())"></strong></div>
               </div>
               <!-- /ko -->
 
@@ -144,7 +176,7 @@
               <!-- ko if: elevationValue -->
               <div class="iiif-readout">
                 <span class="iiif-readout-label">Elevation</span>
-                <div class="iiif-readout-value"><strong data-bind="text: elevationValue"></strong></div>
+                <div class="iiif-readout-value"><strong data-bind="text: formatReadout(elevationValue())"></strong></div>
               </div>
               <!-- /ko -->
 
@@ -188,9 +220,6 @@
             </div>
             <!-- /ko -->
 
-            <!-- ko ifnot: leafletLayers().length -->
-            <div class="iiif-note">No overlays are available for this canvas group.</div>
-            <!-- /ko -->
           </div>
 
           <div class="iiif-section">
@@ -220,14 +249,7 @@
               </button>
             </div>
 
-            <div class="iiif-readout-grid">
-              <div class="iiif-readout">
-                <span class="iiif-readout-label">Active tool</span>
-                <div class="iiif-readout-value">
-                  <strong data-bind="text: activeImageTool() === 'none' ? 'idle' : activeImageTool()"></strong>
-                </div>
-              </div>
-
+            <div class="iiif-readout-grid" data-bind="visible: annotationStatus() || clickedCoords() || leafletMeasureDistance() || elevationLoading() || elevationValue() || elevationError()">
               <!-- ko if: annotationStatus -->
               <div class="iiif-readout">
                 <span class="iiif-readout-label">Annotation status</span>
@@ -237,15 +259,15 @@
 
               <!-- ko if: clickedCoords -->
               <div class="iiif-readout">
-                <span class="iiif-readout-label">Clicked coordinates</span>
-                <div class="iiif-readout-value"><strong data-bind="text: clickedCoords"></strong></div>
+                <span class="iiif-readout-label">Coordinates</span>
+                <div class="iiif-readout-value"><strong data-bind="text: formatCoordinates(clickedCoords())"></strong></div>
               </div>
               <!-- /ko -->
 
               <!-- ko if: leafletMeasureDistance -->
               <div class="iiif-readout">
                 <span class="iiif-readout-label">Distance</span>
-                <div class="iiif-readout-value"><strong data-bind="text: leafletMeasureDistance"></strong></div>
+                <div class="iiif-readout-value"><strong data-bind="text: formatReadout(leafletMeasureDistance())"></strong></div>
               </div>
               <!-- /ko -->
 
@@ -259,7 +281,7 @@
               <!-- ko if: elevationValue -->
               <div class="iiif-readout">
                 <span class="iiif-readout-label">DEM value</span>
-                <div class="iiif-readout-value"><strong data-bind="text: elevationValue"></strong></div>
+                <div class="iiif-readout-value"><strong data-bind="text: formatReadout(elevationValue())"></strong></div>
               </div>
               <!-- /ko -->
 

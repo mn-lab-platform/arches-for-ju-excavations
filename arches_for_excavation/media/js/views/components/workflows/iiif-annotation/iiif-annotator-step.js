@@ -112,6 +112,8 @@ define([
                 selector: annotationPayload.selector || null,
                 geometry: annotationPayload.geometry || null,
                 localGeometry: annotationPayload.localGeometry || null,
+                sourceScale: annotationPayload.sourceScale,
+                importSource: annotationPayload.importSource || null,
                 created: annotationPayload.created || new Date().toISOString(),
                 color: annotationPayload.color || '#64ff64',
                 label: '',

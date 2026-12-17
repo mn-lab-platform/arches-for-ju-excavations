@@ -24,6 +24,7 @@ export function createLeafletAnnotationController(opts = {}) {
   let draftPoints = [];
   let createdAnnotations = [];
   let dblHooked = false;
+  let importPreview = null;
 
   let draftSourceCanvasId = null;
   let draftSourceScale = null;
@@ -145,7 +146,7 @@ export function createLeafletAnnotationController(opts = {}) {
     const z = Number.isFinite(Number(sourceScale)) ? Number(sourceScale) : 0;
 
     const ring = points.map((p) => {
-      const XY = affineForward(tr, p.x, p.y, z);
+      const XY = affineForward(tr, p.x, -p.y, z);
       return [XY[0], XY[1]];
     });
     ring.push(ring[0]);
@@ -154,7 +155,8 @@ export function createLeafletAnnotationController(opts = {}) {
       type: 'Feature',
       geometry: { type: 'Polygon', coordinates: [ring] },
       properties: {
-        crs: 'LOCAL',
+        crs: mdValue(canvas, 'crs') || 'LOCAL',
+        coordinateSpace: 'map',
         baseCanvasId: canvas?.id || canvas?.['@id'] || null,
         sourceScale: z
       }
@@ -601,10 +603,12 @@ export function createLeafletAnnotationController(opts = {}) {
       draftSourceCanvasId = info.baseCanvasId || null;
     }
 
-    if (!Number.isFinite(Number(draftSourceScale))) {
+    if (draftSourceScale === null || !Number.isFinite(Number(draftSourceScale))) {
       draftSourceScale = Number.isFinite(Number(info.s)) ? Number(info.s) : null;
     }
 
+    const previous = draftPoints[draftPoints.length - 1];
+    if (previous && previous.x === info.x && previous.y === -info.y) return;
     addDraftPoint(info.x, -info.y);
     state.annotationStatus(`Annotation mode: ${draftPoints.length} point(s). Double-click Finish or use Finish button.`);
   }
@@ -622,7 +626,7 @@ export function createLeafletAnnotationController(opts = {}) {
     }
 
     const canvasId = draftSourceCanvasId || canvas.id || canvas['@id'] || null;
-    const sourceScale = Number.isFinite(Number(draftSourceScale))
+    const sourceScale = draftSourceScale !== null && Number.isFinite(Number(draftSourceScale))
       ? Number(draftSourceScale)
       : resolveCanvasScale(canvasId, canvas);
 
@@ -660,6 +664,54 @@ export function createLeafletAnnotationController(opts = {}) {
 
     clearDraft();
     state.annotationStatus('Annotation created.');
+    refresh();
+  }
+
+  function clearImportPreview() {
+    if (importPreview) removeLayerSafe(getMapSafe(), importPreview);
+    importPreview = null;
+  }
+
+  function previewImport(coordinates, provenance) {
+    const manifest = getManifest();
+    const canvas = getBaseCanvas(manifest);
+    const tr = parseTransformFromCanvas(canvas);
+    if (!canvas || !tr || !mdValue(canvas, 'crs')) throw new Error('This image has no usable georeference.');
+    const width = Number(mdValue(canvas, 'width') || canvas.width);
+    const height = Number(mdValue(canvas, 'height') || canvas.height);
+    const scale = resolveCanvasScale(canvas.id || canvas['@id'], canvas);
+    const divisor = 2 ** scale;
+    const points = coordinates.map(([x, y]) => {
+      const p = affineInverse(tr, x, y);
+      if (!p || !p.every(Number.isFinite)) throw new Error('Cannot project this polygon onto the image.');
+      return { x: p[0] / divisor, y: -p[1] / divisor };
+    });
+    clearImportPreview();
+    const L = getLeafletSafe(), map = getMapSafe();
+    ensureLayer();
+    if (!L || !map) throw new Error('Wait for the image to load.');
+    importPreview = L.polygon(pointsToLatLng(points), {
+      pane: 'iiif-anno', color: '#e49b24', dashArray: '6 4', fillOpacity: 0.2
+    }).addTo(map);
+    const ring = coordinates.map(p => p.slice()); ring.push(ring[0].slice());
+    return {
+      id: `anno-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+      type: 'Polygon', canvasId: canvas.id || canvas['@id'], sourceScale: scale,
+      selector: svgSelectorFromPoints(points, width, height),
+      geometry: geojsonPolygonFromPoints(points),
+      localGeometry: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] },
+        properties: { crs: mdValue(canvas, 'crs'), coordinateSpace: 'map', importSource: provenance } },
+      importSource: provenance, created: new Date().toISOString(),
+      color: state.annotationColor(), body: { type: 'TextualBody', purpose: 'commenting', value: '' }
+    };
+  }
+
+  function acceptImport(payload) {
+    const canvas = getBaseCanvas(getManifest());
+    if (!canvas || payload.canvasId !== (canvas.id || canvas['@id'])) throw new Error('The image changed. Preview the import again.');
+    clearImportPreview();
+    if (onAnnotationCreated) onAnnotationCreated(payload);
+    createdAnnotations.push(payload);
     refresh();
   }
 
@@ -755,6 +807,7 @@ export function createLeafletAnnotationController(opts = {}) {
   }
 
   function dispose() {
+    clearImportPreview();
     clearDraft();
     clearLayer();
 
@@ -768,6 +821,9 @@ export function createLeafletAnnotationController(opts = {}) {
   }
 
   return {
+    previewImport,
+    clearImportPreview,
+    acceptImport,
     clearDraft,
     resetAnnotations,
     handleMapClick,

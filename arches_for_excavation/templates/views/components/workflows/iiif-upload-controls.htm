@@ -1,54 +1,55 @@
 {% load i18n %}
-<div class="iiif-form-section">
-  <fieldset>
-    <legend>{% trans "File type" %}</legend>
-    <div class="iiif-mode-options">
-      <label><input type="radio" name="iiif-upload-mode" value="geotiff" data-bind="checked: uploadMode, disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing() || ($data.modeLocked && ko.unwrap(modeLocked))"> {% trans "Raster · GeoTIFF" %}</label>
-      <label><input type="radio" name="iiif-upload-mode" value="photo" data-bind="checked: uploadMode, disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing() || ($data.modeLocked && ko.unwrap(modeLocked))"> {% trans "Photographs · JPG, PNG, TIFF" %}</label>
+<div class="iiif-upload-layout">
+  <div class="iiif-form-section iiif-upload-source">
+    {% if documentation_name %}
+    <div class="iiif-upload-name">
+      <label for="iiif-resource-name-input">{% trans "Name" %}</label>
+      <input id="iiif-resource-name-input" type="text" class="form-control" placeholder="{% trans 'Documentation name' %}" data-bind="value: resourceName, disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing()">
     </div>
-    <p class="help-block" data-bind="visible: !isPhotoMode()">{% trans "Add orthophotos and elevation models. Mark elevation files as DEM in the list below." %}</p>
-    <p class="help-block" data-bind="visible: isPhotoMode">{% trans "Add one or more photographs to the documentation." %}</p>
-  </fieldset>
-  <div class="iiif-upload-zone" data-bind="dropzone: dropzoneOptionsCreate">
-    <i class="fa fa-cloud-upload" aria-hidden="true"></i>
-    <p>{% trans "Drop files here or choose them from your device." %}</p>
-    <button type="button" class="btn btn-default fileinput-create-button" data-bind="disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing()">{% trans "Choose files" %}</button>
-    <div id="{{ preview_id }}" style="display:none;"></div>
+    {% endif %}
+    <div class="iiif-upload-format">
+      <span class="iiif-format-label">{% trans "Format" %}</span>
+      <div class="iiif-mode-options" role="radiogroup" aria-label="{% trans 'Format' %}">
+        <label class="iiif-mode-option" data-bind="css: {'is-selected': !isPhotoMode()}"><input type="radio" name="iiif-upload-mode" value="geotiff" data-bind="checked: uploadMode, disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing() || ($data.modeLocked && ko.unwrap(modeLocked))"> {% trans "GeoTIFF" %}</label>
+        <label class="iiif-mode-option" data-bind="css: {'is-selected': isPhotoMode()}"><input type="radio" name="iiif-upload-mode" value="photo" data-bind="checked: uploadMode, disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing() || ($data.modeLocked && ko.unwrap(modeLocked))"> {% trans "Photographs" %}</label>
+      </div>
+    </div>
+    <div class="iiif-upload-zone" data-bind="dropzone: dropzoneOptionsCreate">
+      <i class="fa fa-cloud-upload" aria-hidden="true"></i>
+      <button type="button" class="btn btn-default fileinput-create-button" data-bind="disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing()">{% trans "Choose files" %}</button>
+      <span class="iiif-drop-hint">{% trans "or drop them here" %}</span>
+      <span class="iiif-drop-formats" data-bind="text: isPhotoMode() ? 'JPG, PNG, TIFF' : 'TIF, TIFF'"></span>
+      <div id="{{ preview_id }}" style="display:none;"></div>
+    </div>
+    <div class="iiif-upload-queue" data-bind="visible: queue().length > 0">
+      <h4>{% trans "Files" %}<span class="iiif-file-count" data-bind="text: queue().length"></span></h4>
+      <div class="table-responsive">
+        <table class="table iiif-file-table" data-bind="css: {'iiif-file-table--photo': isPhotoMode()}">
+          <thead><tr><th class="iiif-file-role" data-bind="visible: !$component.isPhotoMode()">{% trans "Type" %}</th><th>{% trans "File" %}</th><th>{% trans "Size" %}</th><th>{% trans "Status" %}</th><th><span class="sr-only">{% trans "Actions" %}</span></th></tr></thead>
+          <tbody data-bind="foreach: queue">
+            <tr>
+              <td class="iiif-file-role" data-bind="visible: !$component.isPhotoMode()"><button type="button" class="btn btn-xs iiif-file-type" title="{% trans 'Switch between orthophoto and elevation model' %}" data-bind="css: isDemObs() ? 'btn-primary' : 'btn-default', text: isDemObs() ? 'DEM' : 'Ortho', click: function(){ $component.toggleDem($data); }, enable: $component.canToggleDem($data)"></button></td>
+              <td class="iiif-file-name"><i class="fa fa-file-image-o" aria-hidden="true"></i> <span data-bind="text: name"></span></td>
+              <td class="text-muted iiif-file-size" data-bind="text: $parent.humanSize(file && file.size)"></td>
+              <td class="iiif-file-state"><span class="iiif-file-status" data-bind="css: {'is-ready': statusObs() === 'ready', 'is-failed': statusObs() === 'failed'}, text: ({selected: 'Ready', queued: 'Waiting', uploading: 'Uploading', processing: 'Processing', ready: 'Uploaded', failed: 'Failed'})[statusObs()] || statusObs()"></span></td>
+              <td class="iiif-file-actions"><button type="button" class="iiif-file-remove" data-bind="click: function(){ $component.removeFileRow($data); }, enable: $component.canRemoveFile($data), attr: {'aria-label': 'Remove ' + name, title: 'Remove ' + name}"><i class="fa fa-times" aria-hidden="true"></i></button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
-<div class="iiif-form-section" data-bind="visible: queue().length > 0">
-  <h4>{% trans "Selected files" %} <span class="text-muted" data-bind="text: '(' + queue().length + ')'"></span></h4>
-  <div class="table-responsive">
-    <table class="table iiif-file-table">
-      <thead><tr><th>{% trans "File" %}</th><th>{% trans "Size" %}</th><th>{% trans "Status" %}</th><th data-bind="visible: !$component.isPhotoMode()">{% trans "Content" %}</th><th><span class="sr-only">{% trans "Actions" %}</span></th></tr></thead>
-      <tbody data-bind="foreach: queue">
-        <tr>
-          <td class="iiif-file-name" data-bind="text: name"></td>
-          <td class="text-muted" data-bind="text: $parent.humanSize(file && file.size)"></td>
-          <td><span class="iiif-file-status" data-bind="css: {'is-ready': statusObs() === 'ready', 'is-failed': statusObs() === 'failed'}, text: ({selected: 'Ready to upload', queued: 'Waiting', uploading: 'Uploading', processing: 'Processing', ready: 'Processed', failed: 'Failed'})[statusObs()] || statusObs()"></span></td>
-          <td data-bind="visible: !$component.isPhotoMode()"><button type="button" class="btn btn-xs" data-bind="css: isDemObs() ? 'btn-primary' : 'btn-default', text: isDemObs() ? 'DEM' : 'Orthophoto', click: function(){ $component.toggleDem($data); }, enable: $component.canToggleDem($data)"></button></td>
-          <td><button type="button" class="btn btn-link btn-xs" data-bind="click: function(){ $component.removeFileRow($data); }, enable: $component.canRemoveFile($data), attr: {'aria-label': 'Remove ' + name}">{% trans "Remove" %}</button></td>
-        </tr>
-      </tbody>
-    </table>
+<div class="iiif-upload-footer">
+  <div>
+    {% if allow_resume %}
+    <label class="iiif-resume-option" data-bind="visible: !isPhotoMode() && queue().length > 0" title="{% trans 'Use the same file, name and raster settings to resume an interrupted upload.' %}"><input type="checkbox" data-bind="checked: resumeInterruptedUpload"> {% trans "Resume interrupted upload" %}</label>
+    {% endif %}
   </div>
-</div>
-{% if allow_resume %}
-<div class="checkbox" data-bind="visible: !isPhotoMode() && queue().length > 0">
-  <label><input type="checkbox" data-bind="checked: resumeInterruptedUpload"> {% trans "Resume an interrupted upload from this device" %}</label>
-  <p class="help-block">{% trans "Choose the same file and keep its name and raster settings to resume the previous upload." %}</p>
-</div>
-{% endif %}
-<div class="iiif-upload-actions" data-bind="visible: progressPhase() === 'ready'">
-  <p data-bind="text: progressStatus"></p>
-  <button type="button" class="btn btn-primary" data-bind="click: startUpload, enable: canStartUpload() && !isFinalizing()"><i class="fa fa-cloud-upload" aria-hidden="true"></i> {% trans "Upload files" %}</button>
+  <button type="button" class="btn btn-primary iiif-upload-submit" data-bind="click: startUpload, enable: canStartUpload() && progressPhase() === 'ready' && !isFinalizing()"><i class="fa fa-cloud-upload" aria-hidden="true"></i> {% trans "Upload images" %}</button>
 </div>
 <div class="iiif-feedback" role="status" data-bind="visible: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing()">
   <i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"></i><span data-bind="text: progressStatus"></span>
 </div>
-<div class="iiif-feedback iiif-feedback--success" role="status" data-bind="visible: progressPhase() === 'complete' && !errorMessage()">
-  <i class="fa fa-check-circle" aria-hidden="true"></i><div><strong>{% trans "Documentation is ready" %}</strong><p data-bind="text: progressStatus"></p></div>
-</div>
-<div class="iiif-feedback iiif-feedback--error" role="alert" data-bind="visible: errorMessage">
-  <i class="fa fa-exclamation-circle" aria-hidden="true"></i><span data-bind="text: errorMessage"></span>
-</div>
+<div class="iiif-feedback iiif-feedback--success" role="status" data-bind="visible: progressPhase() === 'complete' && !errorMessage()"><i class="fa fa-check-circle" aria-hidden="true"></i><span>{% trans "Images uploaded. Continue to finish." %}</span></div>
+<div class="iiif-feedback iiif-feedback--error" role="alert" data-bind="visible: errorMessage"><i class="fa fa-exclamation-circle" aria-hidden="true"></i><span data-bind="text: errorMessage"></span></div>

@@ -21,7 +21,23 @@ import {
   formatLeafletClickReadout
 } from './lib/leaflet-click-utils';
 
+import { createAnnotationImportController } from './features/annotation-import-controller';
 import {affineForward, affineInverse, clamp} from './lib/affine-utils';
+// Format only the display; retain raw readouts for measurement and coordinate parsing.
+function formatReadout(value) {
+  return String(value ?? '').replace(/-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/gi,
+    number => Number.isFinite(Number(number)) ? Number(number).toFixed(2) : number);
+}
+
+function formatCoordinates(value) {
+  const raw = String(value ?? '');
+  const map = raw.match(/Map:\s*([^|]+)/);
+  if (map) return formatReadout(map[1].trim());
+  const pixel = raw.match(/Pixel:\s*([^/|]+)/);
+  if (pixel) return 'Pixel: ' + formatReadout(pixel[1].trim());
+  return formatReadout(raw);
+}
+
 // Binding: data-bind="iiifMapInit: initMap"
 ko.bindingHandlers.iiifMapInit = {
   init(element, valueAccessor) {
@@ -89,6 +105,16 @@ ko.components.register('iiif-map-viewer', {
         ko,
         annotationEnabled: !!self.onAnnotationCreated
       }));
+
+      self.formatReadout = formatReadout;
+      self.formatCoordinates = formatCoordinates;
+
+      self.importReady = ko.observable(false);
+      self.canImportAnnotations = ko.pureComputed(() => {
+        const { canvas, transform } = getLeafletBaseContext(getCurrentManifest());
+        const crs = String(mdValue(canvas, 'crs') || '').trim();
+        return self.annotationEnabled() && self.importReady() && !!transform && !!crs && !/^(none|null|undefined|local)$/i.test(crs);
+      });
 
       // Annotation modal state
       self.showAnnotationDialog = ko.observable(false);
@@ -338,6 +364,18 @@ ko.components.register('iiif-map-viewer', {
         mdValue
       });
 
+      self.annotationImport = createAnnotationImportController({
+        ko,
+        getContext: () => {
+          if (!self.canImportAnnotations()) return null;
+          const { canvas } = getLeafletBaseContext(getCurrentManifest());
+          return { crs: mdValue(canvas, 'crs') };
+        },
+        preview: (coordinates, source) => leafletAnnotation.previewImport(coordinates, source),
+        clearPreview: () => leafletAnnotation.clearImportPreview(),
+        accept: payload => leafletAnnotation.acceptImport(payload)
+      });
+
       const measure = createMeasureController({
         setDistance: self.measureDistance,
         setCoords: self.measureCoords
@@ -352,6 +390,8 @@ ko.components.register('iiif-map-viewer', {
           const { canvas, transform } = getLeafletBaseContext(manifest);
           self.lastLeafletClick(info);
           self.clickedCoords(formatLeafletClickReadout(info, transform, affineForward));
+
+          if (self.annotationImport.open()) return;
 
           // ---- Annotation mode: collect polygon vertices ----
           if (self.isActiveImageTool('annotate')) {
@@ -445,11 +485,22 @@ ko.components.register('iiif-map-viewer', {
         refreshLeafletAnnotations();
 
         ensureLeafletBaseSync();
+        self.importReady(true);
+        if (ko.unwrap(params.autoEnableAnnotationTools) && self.annotationEnabled() && !self._annotationAutoStarted) {
+          self._annotationAutoStarted = true;
+          self.openAnnotationDialog();
+          activateImageTool('annotate');
+        }
       }
 
       self.initMap = (rootEl) => {
         self._mapDiv = rootEl.querySelector('.iiif-maplibre-container');
         self._leafletDiv = rootEl.querySelector('.iiif-leaflet-container');
+        // Annotation workflows use the image canvas and do not need a remote basemap.
+        if (self.annotationEnabled()) {
+          self.mapReady(true);
+          return;
+        }
 
 
         self._map = new maplibregl.Map({
@@ -464,7 +515,7 @@ ko.components.register('iiif-map-viewer', {
         self._map.on('click', async (e) => {
           self.measureCoords(measure.formatCoords(e.lngLat));
           if (self.measureMode()) return measure.onClick(e);
-          if (!self.elevationMode()) return;
+          if (!self.elevationMode() || !pickDemCanvasFromManifest(ko.unwrap(self.manifest))) return;
 
           const demLayer = dem.pickLayer(self.layers());
           await dem.fetchAt(e.lngLat.lng, e.lngLat.lat, demLayer);
@@ -487,10 +538,11 @@ ko.components.register('iiif-map-viewer', {
         if (!manifest) return;
 
         self.error('');
+        self.importReady(false);
 
         const hasGeoref = manifestHasAnyGeoref(manifest);
 
-        if (!hasGeoref) {
+        if (!hasGeoref || self.annotationEnabled()) {
           setMode('image', 'No georeference metadata (has_georef=false). Showing raster as image layers.');
           self.elevationMode(false);
           resetElevationReadout();
@@ -598,6 +650,8 @@ ko.components.register('iiif-map-viewer', {
 
       self.dispose = () => {
         self._disposed = true;
+        self.annotationImport.dispose();
+        self.canImportAnnotations.dispose();
         self._renderNonce++;
         self.showAnnotationDialog(false);
 

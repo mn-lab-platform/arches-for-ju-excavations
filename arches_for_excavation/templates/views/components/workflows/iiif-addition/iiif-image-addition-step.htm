@@ -1,15 +1,6 @@
 {% load i18n %}
-<section class="workflow-step">
-  <h3>{% trans "Add images" %}</h3>
-  <p class="text-muted">{% trans "Name the documentation, choose a file type and add your images." %}</p>
-  <p class="iiif-inline-note" data-bind="visible: targetResourceId">{% trans "The documentation will be linked to the resources selected in the previous step." %}</p>
-  <div class="iiif-feedback iiif-feedback--error" role="alert" data-bind="visible: !targetResourceId()">{% trans "Select a resource in the previous step before uploading files." %}</div>
-  <div class="iiif-form-section">
-    <div class="form-group" style="margin-bottom:0;">
-      <label for="iiif-resource-name-input">{% trans "Documentation name" %}</label>
-      <input id="iiif-resource-name-input" type="text" class="form-control" placeholder="{% trans 'e.g. Context 941 · orthophoto' %}" data-bind="value: resourceName, disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing()">
-      <p class="help-block">{% trans "Choose a name you will recognize in reports and searches." %}</p>
-    </div>
-  </div>
-  {% include "views/components/workflows/iiif-upload-controls.htm" with preview_id="hidden-dz-create-previews" allow_resume=True %}
+<section class="workflow-step iiif-upload-step">
+  <h3>{% trans "Upload images" %}</h3>
+  <div class="iiif-feedback iiif-feedback--error" role="alert" data-bind="visible: !targetResourceId()">{% trans "Select a resource before uploading." %}</div>
+  {% include "views/components/workflows/iiif-upload-controls.htm" with preview_id="hidden-dz-create-previews" allow_resume=True documentation_name=True %}
 </section>

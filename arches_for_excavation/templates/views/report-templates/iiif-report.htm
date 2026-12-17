@@ -88,6 +88,8 @@
   </div>
   <!-- /ko -->
 
+  <details class="iiif-report-metadata" style="margin-top: 20px; border: 1px solid #ddd; border-radius: 6px; padding: 14px;">
+    <summary style="cursor: pointer; font-weight: 600;">{% trans "Metadata" %}</summary>
   <div class="rp-report-section relative rp-report-section-root">
     <div class="rp-report-section-title">
       <!-- ko foreach: { data: report.cards, as: 'card' } -->
@@ -111,6 +113,7 @@
       <!-- /ko -->
     </div>
   </div>
+  </details>
 </div>
 {% endblock body %}
 

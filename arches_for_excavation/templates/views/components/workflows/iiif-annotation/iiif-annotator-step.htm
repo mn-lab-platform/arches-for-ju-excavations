@@ -1,4 +1,4 @@
-<div class="workflow-step workflow-step-container">
+<div class="workflow-step workflow-step-container iiif-annotation-step">
   <h3>Annotate documentation</h3>
   <p class="text-muted">Draw annotations on the image, add descriptions and save them when ready.</p>
 
@@ -251,6 +251,19 @@
 </div>
 
 <style>
+  .iiif-workflow-shell .workflow-step.iiif-annotation-step { max-width: none; padding: 12px 20px 24px; }
+  .iiif-annotation-step .iiif-map-wrap { height: calc(100dvh - 245px) !important; min-height: 360px; }
+  .iiif-annotation-step iiif-map-viewer,
+  .iiif-annotation-step .iiif-viewer-wrapper,
+  .iiif-annotation-step .iiif-map-root,
+  .iiif-annotation-step .iiif-viewer-shell { min-height: 0 !important; height: 100%; }
+  .iiif-annotation-step .iiif-viewer-wrapper { padding: 0; }
+  .iiif-annotation-step .iiif-tools-panel { max-height: 100%; overflow-y: auto; }
+  @media (max-width: 600px) {
+    .iiif-workflow-shell .workflow-step.iiif-annotation-step { padding: 8px; }
+    .iiif-annotation-step .iiif-map-wrap { height: calc(100dvh - 210px) !important; }
+  }
+
   .workflow-step-container .wf-modal-backdrop {
     position: fixed;
     inset: 0;

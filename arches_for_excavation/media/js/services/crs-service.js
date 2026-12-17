@@ -34,7 +34,19 @@ const assignCRSToResources = (payload) => {
     });
 };
 
+const transformCoordinates = async (source, target, coordinates) => {
+    const response = await fetch('/api/crs/transform', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({ source, target, coordinates })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+    return result;
+};
+
 export default {
+    transformCoordinates,
     defineCRSFromTwoPoints,
     assignCRSToResources
 };

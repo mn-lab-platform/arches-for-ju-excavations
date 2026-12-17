@@ -267,7 +267,7 @@ define([
         return chain
             .then(function() {
                 var groupData = {};
-                groupData[ANNOTATION_NODE_IDS.geometry] = JSON.stringify(annotation.geometry || annotation.localGeometry || null);
+                groupData[ANNOTATION_NODE_IDS.geometry] = JSON.stringify(annotation.localGeometry || annotation.geometry || null);
                 groupData[ANNOTATION_NODE_IDS.color] = annotation.color || '#64ff64';
                 var relatedResourceIds = [hostResourceId];
                 if (targetResourceId && targetResourceId !== hostResourceId) {
@@ -297,14 +297,17 @@ define([
             });
     }
 
+    function fetchManifest(resourceId) {
+        return requestJson(iiifAnnotationUtils.baseRoot() + 'api/iiif/geotiff-manifest/' + encodeURIComponent(resourceId), { method: 'GET' });
+    }
+
     function loadHostResource(resourceId) {
         var root = iiifAnnotationUtils.baseRoot();
         var tilesUrl = root + 'resource/' + encodeURIComponent(resourceId) + '/tiles';
-        var manifestUrl = root + 'api/iiif/geotiff-manifest/' + encodeURIComponent(resourceId);
 
         return Promise.all([
             requestJson(tilesUrl, { method: 'GET' }),
-            requestJson(manifestUrl, { method: 'GET' })
+            fetchManifest(resourceId)
         ]).then(function(results) {
             var tilesJson = results[0];
             var manifestJson = results[1];
@@ -380,6 +383,7 @@ define([
 
     return {
         loadHostResource: loadHostResource,
+        fetchManifest: fetchManifest,
         deleteAnnotation: deleteAnnotation,
         fetchCreatorCardId: fetchCreatorCardId,
         fetchResourceReference: fetchResourceReference,

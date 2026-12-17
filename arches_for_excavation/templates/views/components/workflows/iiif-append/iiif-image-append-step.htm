@@ -1,8 +1,6 @@
 {% load i18n %}
-<section class="workflow-step">
-  <h3>{% trans "Add more images" %}</h3>
-  <p class="text-muted">{% trans "Upload additional images to the selected documentation." %}</p>
-  <p class="iiif-inline-note" data-bind="visible: resourceName"><strong>{% trans "Selected documentation:" %}</strong> <span data-bind="text: resourceName"></span></p>
+<section class="workflow-step iiif-upload-step">
+  <h3>{% trans "Add images" %}<small data-bind="visible: resourceName, text: resourceName"></small></h3>
   <div class="iiif-feedback" role="status" data-bind="visible: loading"><i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"></i> {% trans "Loading documentation…" %}</div>
   {% include "views/components/workflows/iiif-upload-controls.htm" with preview_id="hidden-dz-append-previews" %}
 </section>

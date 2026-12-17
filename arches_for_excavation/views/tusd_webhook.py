@@ -293,7 +293,7 @@ def _process_iiif_upload(tus_id, metadata, user_id):
             return JsonResponse(claim, status=202)
 
     try:
-        source = MEDIA_BASE / tus_id
+        source = Path(MEDIA_BASE) / tus_id
         if not source.is_file() or source.is_symlink():
             raise FileNotFoundError('Completed TUS upload not found')
         if not _raster_is_geotiff(source):
