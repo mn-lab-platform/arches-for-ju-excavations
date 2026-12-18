@@ -19,6 +19,7 @@ from arches.app.models.models import TileModel
 from arches.app.models.resource import Resource
 from arches_for_excavation.utils.resource_model_compat import node_id
 from .permissions import require_iiif_edit
+from .services.iiif_documentation import save_documentation
 
 def _manifest_dir(resource_name: str, resource_id: str) -> Path:
     # Store inside: {resource_name}_{resource_id}/manifest/
@@ -76,7 +77,7 @@ class BuildGeoTiffManifestView(APIView):
         if not rid or not isinstance(items, list) or not items:
             return Response({"error": "resource_id and non-empty items are required"}, status=400)
 
-        require_iiif_edit(request.user, rid)
+        source = require_iiif_edit(request.user, rid)
         manifest_id = _public_manifest_url(rid)
 
         canvases = []
@@ -143,6 +144,14 @@ class BuildGeoTiffManifestView(APIView):
             "label": {"en": [label]},
             "items": canvases
         }
+
+        if "target_resource_ids" in request.data:
+            result = save_documentation(
+                request, source, manifest, resource_name,
+                lambda name, resource_id: _manifest_dir(name, resource_id) / f"{resource_id}.json",
+                _public_manifest_url,
+            )
+            return Response(result, status=status.HTTP_201_CREATED)
 
         out = _manifest_dir(resource_name, rid) / f"{rid}.json"
         out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

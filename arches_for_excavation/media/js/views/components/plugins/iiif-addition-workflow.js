@@ -50,7 +50,7 @@ define([
           required: true,
           informationboxdata: {
             heading: 'Add images',
-            text: 'Name the documentation and upload its images. The selected resources will be linked automatically.'
+            text: 'Name the documentation and upload its images. Each selected resource gets its own IIIF documentation and annotations; uploaded images are shared.'
           },
           layoutSections: [{
             componentConfigs: [{
@@ -76,7 +76,8 @@ define([
               tilesManaged: 'none',
               parameters: {
                 resourceId: "['iiif-image-selection']['iiif-image-addition-instance']['digitalResourceId']",
-                successMessage: 'IIIF image added successfully!'
+                resources: "['iiif-image-selection']['iiif-image-addition-instance']['createdResources']",
+                successMessage: 'IIIF documentation added successfully.'
               }
             }]
           }]

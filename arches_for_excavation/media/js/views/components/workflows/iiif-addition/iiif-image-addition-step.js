@@ -44,6 +44,9 @@ define([
     self.canStartUpload = ko.observable(false);
 
     self.digitalResourceId = ko.observable(null);
+    self.digitalResourceIds = ko.observableArray([]);
+    self.createdResources = ko.observableArray([]);
+    self.uploadTargets = null;
     self.resumeInterruptedUpload = ko.observable(false);
 
     self.tiles = {
@@ -115,6 +118,10 @@ define([
         console.warn('[IIIF-STEP] dropzone.removeFile failed:', e);
       }
       _refreshReadyState();
+      if (self.queue().length && self.queue().every(function(item) { return item.statusObs() === 'ready'; })) {
+        self.errorMessage('');
+        self.finalizeManifest();
+      }
     };
     self.canToggleDem = function(row) {
       if (self.isPhotoMode()) return false;
@@ -241,8 +248,9 @@ define([
       var baseName = utils.stripExt(item.file.name);
       var forceDem = !!(item.isDemObs && item.isDemObs());
       var targetIds = _toResourceIdList(self.targetResourceId());
-      if (targetIds.length !== 1) return Promise.reject(new Error('Select one target resource before resuming.'));
+      if (!targetIds.length) return Promise.reject(new Error('Select target resources before resuming.'));
 
+      self.uploadTargets = targetIds.slice();
       return iiifApi.findResumableGeotiffUploads(item.file, {
         resourceName: self.resourceName() || baseName,
         baseName: baseName,
@@ -272,8 +280,8 @@ define([
             var filesTile = tileFor(NODE_USED_FILES);
             var relations = relationTile && relationTile.data[NODE_RELATED_RESOURCE];
             var usedFiles = filesTile && filesTile.data[NODE_USED_FILES];
-            var sameTarget = Array.isArray(relations) && relations.length === 1 &&
-              relations[0] && relations[0].resourceId === targetIds[0];
+            var sameTarget = Array.isArray(relations) && relations.length === targetIds.length &&
+              targetIds.every(function(id) { return relations.some(function(row) { return row.resourceId === id; }); });
 
             if (!labelTile || !urlTile || !relationTile || !filesTile ||
                 !labelTile.tileid || !urlTile.tileid || !relationTile.tileid || !filesTile.tileid ||
@@ -325,7 +333,8 @@ define([
       var labelData = self.resourceName() || '';
       var urlData = '';
 
-      var relTargets = _buildRelationTargets(self.targetResourceId());
+      self.uploadTargets = _toResourceIdList(self.targetResourceId());
+      var relTargets = _buildRelationTargets(self.uploadTargets);
 
       if (!relTargets.length) {
         self.digitalResourceId(null);
@@ -574,6 +583,11 @@ define([
     // FINALIZE: build manifest from successful services + update iiif_url tile
     self.finalizeManifest = function() {
       if (self.isFinalizing()) return;
+      if (self.queue().some(function(item) { return item.statusObs() === 'failed'; })) {
+        self.progressPhase('error');
+        self.progressStatus('Some files failed. Retry or remove them to continue.');
+        return Promise.resolve();
+      }
       self.isFinalizing(true);
 
       var services = [];
@@ -616,33 +630,28 @@ define([
         iiif_version: 3,
         items: services,
         resource_name: self.resourceName(),
-        mode: self.uploadMode()
+        mode: self.uploadMode(),
+        target_resource_ids: self.uploadTargets || _toResourceIdList(self.targetResourceId())
       })
       .then(function(r) {
         var manifestUrl = r.manifest_url;
         if (!manifestUrl) throw new Error('No manifest_url returned');
 
-        var data = manifestUrl;
-        return utils.createOrUpdateTile(NODE_IIIF_URL, self.digitalResourceId(), self.tiles.urlTileId(), data)
-          .then(function(t) {
-            if (t && t.tileid) self.tiles.urlTileId(t.tileid);
-
-            self.progressPhase('complete');
-            self.progressStatus('Done');
-
-            var valueData = {
-              digitalResourceId: self.digitalResourceId(),
-              targetResourceId: self.targetResourceId(),
-              targetResourceIds: _toResourceIdList(self.targetResourceId()),
-              manifestUrl: manifestUrl
-            };
-
-            if (typeof params.value === 'function') params.value(valueData);
-            if (params.form && params.form.value) params.form.value(valueData);
-
-            setTimeout(function() { self.progressStatus(''); }, 800);
-            return manifestUrl;
-          });
+        self.digitalResourceIds(r.resource_ids || [self.digitalResourceId()]);
+        self.createdResources(r.resources || []);
+        self.progressPhase('complete');
+        self.progressStatus('Done');
+        var valueData = {
+          digitalResourceId: self.digitalResourceId(),
+          digitalResourceIds: self.digitalResourceIds(),
+          createdResources: self.createdResources(),
+          targetResourceId: self.targetResourceId(),
+          targetResourceIds: self.uploadTargets,
+          manifestUrl: manifestUrl
+        };
+        if (typeof params.value === 'function') params.value(valueData);
+        if (params.form && params.form.value) params.form.value(valueData);
+        return manifestUrl;
       })
       .catch(function(err) {
         self.progressPhase('error');
@@ -653,6 +662,19 @@ define([
         self.isFinalizing(false);
       });
     };
+
+    self.canRetryFinalize = ko.pureComputed(function() {
+      return self.progressPhase() === 'error' && !self.queue().some(function(item) { return item.statusObs() === 'failed'; }) && self.queue().some(function(item) { return item.statusObs() === 'ready'; });
+    });
+    self.canRetryFiles = ko.pureComputed(function() {
+      return self.progressPhase() === 'error' && self.queue().some(function(item) { return item.statusObs() === 'failed'; });
+    });
+    self.retryFailedFiles = function() {
+      self.queue().forEach(function(item) { if (item.statusObs() === 'failed') item.statusObs('selected'); });
+      _refreshReadyState();
+      self.startUpload();
+    };
+    self.retryFinalize = function() { self.errorMessage(''); return self.finalizeManifest(); };
 
     // Step complete gate
     if (params.form && typeof params.form.complete === 'function') {

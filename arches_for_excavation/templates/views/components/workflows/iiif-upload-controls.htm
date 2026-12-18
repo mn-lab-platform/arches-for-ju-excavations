@@ -40,6 +40,12 @@
     </div>
   </div>
 </div>
+<!-- ko if: $data.canRetryFiles && canRetryFiles() -->
+<button type="button" class="btn btn-primary" data-bind="click: retryFailedFiles, disable: isFinalizing">{% trans "Retry failed files" %}</button>
+<!-- /ko -->
+<!-- ko if: $data.canRetryFinalize && canRetryFinalize() -->
+<button type="button" class="btn btn-primary" data-bind="click: retryFinalize, disable: isFinalizing">{% trans "Retry saving documentation" %}</button>
+<!-- /ko -->
 <div class="iiif-upload-footer">
   <div>
     {% if allow_resume %}

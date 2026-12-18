@@ -8,8 +8,10 @@ define([
 
   function _fetchJson(url, opts) {
     return fetch(url, opts).then(function(resp) {
-      if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for ' + url);
-      return resp.json();
+      return resp.json().then(function(data) {
+        if (!resp.ok) throw new Error(data.error || data.detail || JSON.stringify(data));
+        return data;
+      });
     });
   }
 
