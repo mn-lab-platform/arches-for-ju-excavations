@@ -8,8 +8,9 @@ define([
   'utils/iiif-file-entries-store',
   'services/iiif-queue-runner',
   'services/tile-service',
-  '../../../../services/service-utils'
-], function(ko, arches, template, _dropzone, utils, iiifApi, FileEntriesStore, QueueRunner, tileServiceModule, serviceUtils) {
+  '../../../../services/service-utils',
+  'utils/iiif-metadata-form'
+], function(ko, arches, template, _dropzone, utils, iiifApi, FileEntriesStore, QueueRunner, tileServiceModule, serviceUtils, MetadataForm) {
   'use strict';
 
   var NODE_IIIF_LABEL = 'b9a36003-ef1c-4150-83dc-4d979e874065';
@@ -74,6 +75,10 @@ define([
     self.isFinalizing = ko.observable(false);
 
     self.humanSize = utils.humanSize;
+    self.uploadBusy = ko.pureComputed(function() {
+      return self.loading() || self.isFinalizing() || ['uploading', 'processing', 'complete'].includes(self.progressPhase());
+    });
+    self.metadataForm = new MetadataForm(baseUrl, self.uploadBusy);
 
     self.uploadMode = ko.observable('geotiff'); // geotiff | photo
     self.isPhotoMode = ko.pureComputed(function() { return self.uploadMode() === 'photo'; });
@@ -367,6 +372,10 @@ define([
         return;
       }
 
+      if (!self.metadataForm.ready()) {
+        self.errorMessage(self.metadataForm.error() || 'Wait for the metadata form to load.');
+        return;
+      }
       self.errorMessage('');
       self.queueRunner.resetDrain();
 
@@ -631,6 +640,7 @@ define([
         items: services,
         resource_name: self.resourceName(),
         mode: self.uploadMode(),
+        metadata: self.metadataForm.toJSON(),
         target_resource_ids: self.uploadTargets || _toResourceIdList(self.targetResourceId())
       })
       .then(function(r) {
@@ -647,7 +657,8 @@ define([
           createdResources: self.createdResources(),
           targetResourceId: self.targetResourceId(),
           targetResourceIds: self.uploadTargets,
-          manifestUrl: manifestUrl
+          manifestUrl: manifestUrl,
+          metadata: self.metadataForm.toJSON()
         };
         if (typeof params.value === 'function') params.value(valueData);
         if (params.form && params.form.value) params.form.value(valueData);

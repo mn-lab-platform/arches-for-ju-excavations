@@ -6,6 +6,7 @@
       <label for="iiif-resource-name-input">{% trans "Name" %}</label>
       <input id="iiif-resource-name-input" type="text" class="form-control" placeholder="{% trans 'Documentation name' %}" data-bind="value: resourceName, disable: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing()">
     </div>
+    {% include "views/components/workflows/iiif-metadata-form.htm" %}
     {% endif %}
     <div class="iiif-upload-format">
       <span class="iiif-format-label">{% trans "Format" %}</span>
@@ -52,7 +53,7 @@
     <label class="iiif-resume-option" data-bind="visible: !isPhotoMode() && queue().length > 0" title="{% trans 'Use the same file, name and raster settings to resume an interrupted upload.' %}"><input type="checkbox" data-bind="checked: resumeInterruptedUpload"> {% trans "Resume interrupted upload" %}</label>
     {% endif %}
   </div>
-  <button type="button" class="btn btn-primary iiif-upload-submit" data-bind="click: startUpload, enable: canStartUpload() && progressPhase() === 'ready' && !isFinalizing()"><i class="fa fa-cloud-upload" aria-hidden="true"></i> {% trans "Upload images" %}</button>
+  <button type="button" class="btn btn-primary iiif-upload-submit" data-bind="click: startUpload, enable: canStartUpload() && (!$data.metadataForm || metadataForm.ready()) && progressPhase() === 'ready' && !isFinalizing()"><i class="fa fa-cloud-upload" aria-hidden="true"></i> {% trans "Upload images" %}</button>
 </div>
 <div class="iiif-feedback" role="status" data-bind="visible: progressPhase() === 'uploading' || progressPhase() === 'processing' || isFinalizing()">
   <i class="fa fa-circle-o-notch fa-spin" aria-hidden="true"></i><span data-bind="text: progressStatus"></span>

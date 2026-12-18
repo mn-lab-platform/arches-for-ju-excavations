@@ -3,8 +3,10 @@ define([
   'arches',
   'templates/views/components/workflows/iiif-RTI-addition/iiif-rti-upload-step.htm',
   'utils/iiif-addition-utils',
-  '../../../../services/service-utils'
-], function(ko, arches, template, utils, serviceUtils) {
+  '../../../../services/service-utils',
+  'utils/iiif-metadata-form',
+  'services/iiif-addition-api'
+], function(ko, arches, template, utils, serviceUtils, MetadataForm, iiifApi) {
   'use strict';
 
   var NODE_IIIF_LABEL = 'b9a36003-ef1c-4150-83dc-4d979e874065';
@@ -28,10 +30,12 @@ define([
     self.resourceName = ko.observable('');
     self.packageFile = ko.observable(null);
     self.packageFileName = ko.observable('');
+    self.uploadedPackage = null;
 
     self.loading = ko.observable(false);
     self.errorMessage = ko.observable('');
     self.progressStatus = ko.observable('');
+    self.metadataForm = new MetadataForm(baseUrl, self.loading);
 
     self.jobId = ko.observable(null);
     self.digitalResourceId = ko.observable(null);
@@ -142,18 +146,18 @@ define([
       }];
       var usedFiles = buildUsedFilesEntries(data);
 
-      return utils.createOrUpdateTile(NODE_IIIF_LABEL, rid, '', labelData)
+      return utils.createOrUpdateTile(NODE_IIIF_LABEL, rid, self.tiles.labelTileId(), labelData)
         .then(function(tile) {
           if (tile && tile.tileid) self.tiles.labelTileId(tile.tileid);
-          return utils.createOrUpdateTile(NODE_IIIF_URL, rid, '', urlData);
+          return utils.createOrUpdateTile(NODE_IIIF_URL, rid, self.tiles.urlTileId(), urlData);
         })
         .then(function(tile) {
           if (tile && tile.tileid) self.tiles.urlTileId(tile.tileid);
-          return utils.createOrUpdateTile(NODE_RELATED_RESOURCE, rid, '', relTargets);
+          return utils.createOrUpdateTile(NODE_RELATED_RESOURCE, rid, self.tiles.relTileId(), relTargets);
         })
         .then(function(tile) {
           if (tile && tile.tileid) self.tiles.relTileId(tile.tileid);
-          return utils.createOrUpdateTile(NODE_USED_FILES, rid, '', usedFiles);
+          return utils.createOrUpdateTile(NODE_USED_FILES, rid, self.tiles.fileListTileId(), usedFiles);
         })
         .then(function(tile) {
           if (tile && tile.tileid) self.tiles.fileListTileId(tile.tileid);
@@ -168,6 +172,7 @@ define([
       self.progressStatus('');
       self.packageFile(null);
       self.packageFileName('');
+      self.uploadedPackage = null;
       resetUploadResult();
 
       if (!file) return;
@@ -191,10 +196,14 @@ define([
         return;
       }
 
+      if (!self.metadataForm.ready()) {
+        self.errorMessage(self.metadataForm.error() || 'Wait for the metadata form to load.');
+        return;
+      }
       self.loading(true);
       self.errorMessage('');
-      self.progressStatus('Uploading and processing RTI package...');
-      resetUploadResult();
+      self.progressStatus(self.uploadedPackage ? 'Saving RTI metadata...' : 'Uploading and processing RTI package...');
+      if (!self.uploadedPackage) resetUploadResult();
 
       var fd = new FormData();
       fd.append('file', file, file.name);
@@ -204,7 +213,7 @@ define([
         fd.append('resource_id', self.digitalResourceId());
       }
 
-      return fetch(baseUrl + 'api/iiif/rti-upload', {
+      return (self.uploadedPackage ? Promise.resolve(self.uploadedPackage) : fetch(baseUrl + 'api/iiif/rti-upload', {
         method: 'POST',
         headers: {
           'X-CSRFToken': csrftoken,
@@ -222,10 +231,16 @@ define([
           }
           return data;
         });
-      })
+      }))
       .then(function(data) {
+        self.uploadedPackage = data;
         self.progressStatus('Saving RTI Digital Resource...');
-        return self.saveDigitalResourceTiles(data);
+        return self.saveDigitalResourceTiles(data).then(function() {
+          return iiifApi.buildManifest(baseUrl, csrftoken, {
+            resource_id: data.resource_id, resource_name: self.resourceName(),
+            mode: 'rti', metadata: self.metadataForm.toJSON()
+          });
+        }).then(function() { return data; });
       })
       .then(function(data) {
         self.jobId(data.job_id || null);

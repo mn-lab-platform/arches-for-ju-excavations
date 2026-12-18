@@ -1,0 +1,26 @@
+{% load i18n %}
+<!-- ko with: metadataForm -->
+<details class="iiif-metadata-form">
+  <summary>{% trans "Metadata" %} <span class="text-muted">{% trans "optional" %}</span></summary>
+  <fieldset data-bind="disable: disabled">
+    <div class="iiif-metadata-types">
+      <label>{% trans "Type" %}</label>
+      <div class="iiif-type-options" data-bind="foreach: types">
+        <label class="iiif-type-option"><input type="checkbox" data-bind="checked: $parent.type, checkedValue: id"> <span data-bind="text: text"></span></label>
+      </div>
+    </div>
+    <div class="iiif-metadata-grid">
+      <label>{% trans "Author" %}<input type="text" class="form-control" data-bind="value: author"></label>
+      <label>{% trans "Date (created / captured)" %}<input type="date" class="form-control" data-bind="value: date"></label>
+      <label>{% trans "License" %}<input type="text" class="form-control" data-bind="value: license"></label>
+      <label>{% trans "Source" %}<input type="url" class="form-control" placeholder="https://…" data-bind="value: source"></label>
+      <label>{% trans "Description" %}<textarea class="form-control" rows="3" data-bind="value: description"></textarea></label>
+      <label>{% trans "Comment" %}<textarea class="form-control" rows="3" data-bind="value: comment"></textarea></label>
+      <label class="iiif-metadata-additional">{% trans "Additional metadata" %}<textarea class="form-control" rows="4" spellcheck="false" placeholder="{% trans 'JSON or free text' %}" data-bind="value: additional_metadata"></textarea></label>
+    </div>
+  </fieldset>
+</details>
+<div class="iiif-feedback iiif-feedback--error" role="alert" data-bind="visible: error">
+  <span data-bind="text: error"></span><button type="button" class="btn btn-default btn-sm" data-bind="click: load, disable: loading">{% trans "Retry" %}</button>
+</div>
+<!-- /ko -->

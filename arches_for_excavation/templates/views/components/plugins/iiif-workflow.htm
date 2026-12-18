@@ -87,6 +87,20 @@
     .iiif-workflow-shell .iiif-file-type, .iiif-workflow-shell .iiif-file-remove { min-height: 36px; }
     .iiif-workflow-shell .iiif-file-remove { width: 36px; }
   }
+  .iiif-workflow-shell .iiif-metadata-form { border-top: 1px solid #edf1f5; border-bottom: 1px solid #edf1f5; margin: 0 0 20px; padding: 14px 0; }
+  .iiif-workflow-shell .iiif-metadata-form > summary { cursor: pointer; font-weight: 500; }
+  .iiif-workflow-shell .iiif-metadata-form > summary span { font-size: 12px; margin-left: 6px; }
+  .iiif-workflow-shell .iiif-metadata-form fieldset { border: 0; padding: 18px 0 0; margin: 0; min-width: 0; }
+  .iiif-workflow-shell .iiif-metadata-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+  .iiif-workflow-shell .iiif-metadata-grid > label { display: block; margin: 0; font-size: 12px; }
+  .iiif-workflow-shell .iiif-metadata-grid .form-control { margin-top: 6px; width: 100%; }
+  .iiif-workflow-shell .iiif-metadata-additional { grid-column: 1 / -1; }
+  .iiif-workflow-shell .iiif-metadata-additional textarea { font-family: monospace; }
+  .iiif-workflow-shell .iiif-metadata-types { margin-bottom: 18px; }
+  .iiif-workflow-shell .iiif-type-options { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .iiif-workflow-shell .iiif-type-option { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; margin: 0; }
+  .iiif-workflow-shell .iiif-type-option input { margin: 0; }
+  @media (max-width: 600px) { .iiif-workflow-shell .iiif-metadata-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 600px) { .iiif-workflow-shell .iiif-form-section { padding: 14px; } .iiif-workflow-shell .iiif-upload-actions { justify-content: flex-start; } }
 </style>
 <div class="iiif-workflow-shell">

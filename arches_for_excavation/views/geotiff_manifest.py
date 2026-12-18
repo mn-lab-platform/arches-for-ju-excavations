@@ -18,8 +18,10 @@ from .services.iiif_image_service import public_service_url_from_any, rewrite_ma
 from arches.app.models.models import TileModel
 from arches.app.models.resource import Resource
 from arches_for_excavation.utils.resource_model_compat import node_id
-from .permissions import require_iiif_edit
+from .permissions import require_iiif_edit, require_iiif_create
+from .services.iiif_metadata import metadata_config
 from .services.iiif_documentation import save_documentation
+from arches_for_excavation.utils.resource_model_compat import RESOURCE_MODELS
 
 def _manifest_dir(resource_name: str, resource_id: str) -> Path:
     # Store inside: {resource_name}_{resource_id}/manifest/
@@ -68,11 +70,22 @@ def _to_iiif_metadata(meta: dict) -> list:
 class BuildGeoTiffManifestView(APIView):
     permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        require_iiif_create(request.user)
+        return Response(metadata_config(RESOURCE_MODELS["iiif"]["ontology"]))
+
     def post(self, request):
         rid = request.data.get("resource_id")
         resource_name = request.data.get("resource_name")
         label = request.data.get("label") or "GeoTIFF manifest"
         items = request.data.get("items") or []
+
+        if request.data.get("mode") == "rti":
+            from .iiif_rti_handler import _find_manifest_path, _manifest_path, _manifest_url
+            source = require_iiif_edit(request.user, rid)
+            manifest = json.loads(_find_manifest_path(str(rid)).read_text(encoding="utf-8"))
+            result = save_documentation(request, source, manifest, resource_name, _manifest_path, _manifest_url)
+            return Response(result, status=status.HTTP_201_CREATED)
 
         if not rid or not isinstance(items, list) or not items:
             return Response({"error": "resource_id and non-empty items are required"}, status=400)
@@ -145,7 +158,7 @@ class BuildGeoTiffManifestView(APIView):
             "items": canvases
         }
 
-        if "target_resource_ids" in request.data:
+        if "metadata" in request.data or "target_resource_ids" in request.data:
             result = save_documentation(
                 request, source, manifest, resource_name,
                 lambda name, resource_id: _manifest_dir(name, resource_id) / f"{resource_id}.json",

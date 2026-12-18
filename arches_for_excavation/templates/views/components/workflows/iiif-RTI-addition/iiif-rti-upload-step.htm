@@ -5,8 +5,9 @@
   <div class="iiif-form-section">
     <div class="form-group">
       <label for="iiif-rti-name">{% trans "Documentation name" %}</label>
-      <input id="iiif-rti-name" class="form-control" type="text" placeholder="{% trans 'e.g. Coin · front side' %}" data-bind="value: resourceName, disable: loading">
+      <input id="iiif-rti-name" class="form-control" type="text" placeholder="{% trans 'e.g. Coin · front side' %}" data-bind="value: resourceName, disable: loading() || !!uploadedPackage">
     </div>
+    {% include "views/components/workflows/iiif-metadata-form.htm" %}
     <div class="form-group" style="margin-bottom:0;">
       <label for="iiif-rti-package">{% trans "Relight ZIP package" %}</label>
       <input id="iiif-rti-package" class="form-control" type="file" accept=".zip" data-bind="event: {change: onPackageSelected}, disable: loading">

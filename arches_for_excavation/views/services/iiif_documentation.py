@@ -11,6 +11,7 @@ from arches.app.models.tile import Tile, TileValidationError
 from arches.app.utils import permission_backend
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from arches_for_excavation.utils.resource_model_compat import node_id
+from .iiif_metadata import metadata_tile_data
 from ..permissions import require_iiif_create, require_iiif_edit
 
 
@@ -68,6 +69,7 @@ def _save_tiles(resource, values, request, new=False):
 def save_documentation(request, source, manifest, resource_name, path_for, url_for):
     """Finalize an upload atomically. Deterministic sibling IDs make retries idempotent."""
     source = Resource.objects.select_for_update().get(pk=source.pk)
+    metadata = request.data.get('metadata')
     requested_targets = request.data.get('target_resource_ids')
     nodes = {key: node_id('iiif', key, source.graph_id) for key in ('label', 'manifest', 'related_resource', 'used_files', 'crs', 'geospatial')}
     source_tiles = list(Tile.objects.filter(resourceinstance=source))
@@ -101,6 +103,9 @@ def save_documentation(request, source, manifest, resource_name, path_for, url_f
         if str(source.graph_id) not in allowed_graphs:
             raise PermissionDenied('You cannot create resources of this IIIF model.')
     values = {group: data for group, data in originals.items() if any(key in data for key in nodes.values() if key)}
+    if metadata is not None:
+        group, data = metadata_tile_data(source.graph_id, metadata)
+        values[str(group)] = data
     required_nodes = Node.objects.filter(nodeid__in=[value for value in nodes.values() if value])
     node_groups = {str(n.pk): str(n.nodegroup_id) for n in required_nodes}
     _check_write(request.user, set(values) | {node_groups[relation_node], node_groups[nodes['manifest']]})

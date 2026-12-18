@@ -231,6 +231,10 @@ define([
     return tick();
   }
 
+  function getUploadConfig(baseUrl) {
+    return _fetchJson(utils.joinUrl(baseUrl, 'api/iiif/build-geotiff-manifest'), {credentials: 'include'});
+  }
+
   function buildManifest(baseUrl, csrftoken, bodyJson) {
     var url = utils.joinUrl(baseUrl, 'api/iiif/build-geotiff-manifest');
 
@@ -254,6 +258,7 @@ define([
     waitForTusGeotiffResult: waitForTusGeotiffResult,
     fetchTaskStatus: fetchTaskStatus,
     pollTaskStatus: pollTaskStatus,
+    getUploadConfig: getUploadConfig,
     buildManifest: buildManifest
   };
 });
